@@ -1,0 +1,133 @@
+{
+  "status": "OPTIMAL_PROVEN",
+  "permitted_claim": "cost-optimal to the declared gap tolerance",
+  "outcome_reason": "incumbent found, MIP status OPTIMAL, relative gap 0 <= tolerance 0",
+  "objective_value": 400.0,
+  "best_bound": 400.0,
+  "gap_absolute": 0.0,
+  "gap_relative": 0.0,
+  "gap_kind_used": "relative",
+  "copt_reported_gap": 0.0,
+  "gap_relative_denominator": "|Z - best_bound| / |best_bound|; when best_bound = 0 the gap is reported in absolute terms only and this ratio is not computed",
+  "has_incumbent": true,
+  "mip_status_code": 1,
+  "mip_status_name": "OPTIMAL",
+  "solution_status_text": "integer optimal (relative gap limit 0)",
+  "solution_status_source": "parsed from the COPT log line 'Solution status : ...' because coptpy 8.0.7 exposes no queryable attribute for it (measured: getAttr('MipSolStatus') -> Invalid attribute name)",
+  "time_limit_seconds": 60.0,
+  "runtime_seconds": 0.0007219314575195312,
+  "parameter_settings": {
+    "TimeLimit": 60.0,
+    "RelGap": 0.0,
+    "Threads": 1,
+    "Logging": 1,
+    "LogToConsole": 0
+  },
+  "solver_version": "COPT library 8.0.7 (read via coptpy.GetLibVersion(i))",
+  "python_version": "3.9.6 (CPython) at /Library/Developer/CommandLineTools/usr/bin/python3",
+  "run_at": "2026-12-05T20:19:26+08:00",
+  "spec_version": "spec-0001",
+  "content_hash": "15c73c1af8220911ab58975287122c1fd2ae0a6cdc8d2d13ee4a0696abbe118c",
+  "diagnostics": [
+    "raw COPT log: 'MIP status : stopped'; raw COPT log: 'Solution status : integer optimal (relative gap limit 0)' (recorded verbatim; the log's wording is the solve state, not the enum)",
+    "raw COPT attributes: m.status = 1, HasMipSol = True, BestBnd = 400.0, BestGap = 0.0, objval = 400.0",
+    "gap quantities, named: COPT BestGap (solver's own attribute) = 0.0; derived abs_gap (|Z - best_bound|) = 0.0; derived rel_gap (abs_gap / |best_bound|) = 0.0 (defined); the tolerance decision used the relative gap 0.0",
+    "permitted claim source: MODEL_NOTE \u00a711.4's layer-3 table. Validation gate (condition (a)): PASSED -- this model was built by adapt() from a document validate_document ACCEPTED at stages 1-4, so a proven infeasibility may be called solver-certified. No field of this record claims independent corroboration: that requires a distinct method (layer 2, the checker) and is not the producer's to assert",
+    "tie-break: lexicographic (day_index, employee_id, route_id) applied; second-solve raw MIP status 1, second-solve objective 2000.0 in index units (not money, not comparable with Z); recomputed Z unchanged at 400.000000",
+    "objective recomputed from the reported schedule: 400.0"
+  ],
+  "schedule": [
+    {
+      "task_id": "TA",
+      "client_id": "C1",
+      "deadline_basis": "supplied",
+      "deadline_date": "2026-12-01",
+      "deadline_snapped": false,
+      "deadline_snap_days": null,
+      "mode": "in_house",
+      "employee_id": "E1",
+      "day_index": 1,
+      "work_date": "2026-12-01",
+      "hours": 6.0,
+      "overtime_hours_attributed": 0.0,
+      "cost_contribution_hkd": 0.0
+    },
+    {
+      "task_id": "TB",
+      "client_id": "C2",
+      "deadline_basis": "supplied",
+      "deadline_date": "2026-12-01",
+      "deadline_snapped": false,
+      "deadline_snap_days": null,
+      "mode": "in_house",
+      "employee_id": "E1",
+      "day_index": 1,
+      "work_date": "2026-12-01",
+      "hours": 4.0,
+      "overtime_hours_attributed": 2.0,
+      "cost_contribution_hkd": 400.0
+    }
+  ],
+  "outsourcing_decisions": [],
+  "employee_day_overtime": [
+    {
+      "employee_id": "E1",
+      "day_index": 1,
+      "work_date": "2026-12-01",
+      "overtime_hours": 2.0
+    }
+  ],
+  "utilisation": [
+    {
+      "employee_id": "E1",
+      "day_index": 1,
+      "work_date": "2026-12-01",
+      "available": true,
+      "workload_hours": 10.0,
+      "regular_hours_used": 8.0,
+      "overtime_hours": 2.0,
+      "cap_reg": 8.0,
+      "cap_ot": 2.0,
+      "rate_ot": 200.0,
+      "overtime_cost_hkd": 400.0
+    }
+  ],
+  "cost_report": {
+    "committed_salary": {
+      "amount_hkd": 20000.0,
+      "employee_count_with_supplied_salary": 1,
+      "treatment": "committed cost, reported unchanged; not in Z, not a saving created by scheduling (MODEL_NOTE \u00a76.2)"
+    },
+    "fixed_statutory_filing_fees": {
+      "amount_hkd": null,
+      "tasks_with_supplied_fee": 0,
+      "tasks_with_unsupplied_fee": 2,
+      "treatment": "fixed per filing, non-differential; not in Z, not a saving.  Where no fee was supplied the value stays UNVERIFIED and is not totalled as zero (R4 / owner decision P-3)"
+    },
+    "incremental_scheduling_cost": {
+      "objective_total_hkd": 400.0,
+      "overtime_total_hkd": 400.0,
+      "outsourcing_total_hkd": 0.0,
+      "definition": "Z = overtime cost + approved outsourcing cost; exactly two terms (MODEL_NOTE \u00a76.1)"
+    },
+    "budget_hkd": 1500.0,
+    "residual_budget_hkd": 1100.0
+  },
+  "schedule_present": true,
+  "refused": false,
+  "input": {
+    "spec_version": "spec-0001",
+    "content_hash": "15c73c1af8220911ab58975287122c1fd2ae0a6cdc8d2d13ee4a0696abbe118c",
+    "schema_version": "0.1.0",
+    "confirmed_by": "test-only:synthetic-example-01",
+    "N": 1,
+    "budget_hkd": 1500.0,
+    "task_count": 2,
+    "employee_count": 1,
+    "adapted_at": "2026-12-05T20:19:26+08:00",
+    "validation_warning_count": 3,
+    "wall_clock_seconds": 0.0065,
+    "threads": 1,
+    "time_limit_seconds": 60.0
+  }
+}

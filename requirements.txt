@@ -1,0 +1,14 @@
+# This package has **no installable PyPI dependencies**.
+#
+# Everything except the solver runs on the Python standard library alone:
+#   scripts/validate_input.py, scripts/verify_result.py, scripts/summarise.py, tests/
+#
+# The optimizer needs `coptpy`, which is NOT on public PyPI and must be provisioned manually:
+# obtain the COPT Python wheel and a licence from Cardinal Operations, install the wheel into the
+# interpreter you will use, and point COPT at the licence. Instructions: docs/COPT_SETUP.md
+#
+# Deliberately not listed here:
+#   coptpy           -- not on PyPI; a `pip install coptpy` line would fail on every clean machine
+#   any LLM client   -- this skill has no LLM layer, so no provider SDK and no API key are needed
+#
+# Verified environment for the shipped example: Python 3.9.6, coptpy 8.0.7 (COPT library 8.0.7).

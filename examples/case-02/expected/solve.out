@@ -1,0 +1,87 @@
+Cardinal Optimizer v8.0.7. Build date Sep 20 2026
+Copyright Cardinal Operations 2026. All Rights Reserved
+
+Setting parameter 'TimeLimit' to 60
+Setting parameter 'RelGap' to 0
+Setting parameter 'Threads' to 1
+Setting parameter 'Logging' to 1
+Setting parameter 'LogToConsole' to 0
+Setting log file to /var/folders/kq/mvsgcffx75gbtfh7cyq5v5wc0000gn/T/regufin_copt_log_t9f49pzv/copt.log
+Model fingerprint: 2d9ece17
+
+Using Cardinal Optimizer v8.0.7 (e9a62f7d0e) on macOS (27.2.1 Build 26B131 - arm64)
+The CPU model is Apple M4
+Hardware has 10 physical cores and 10 logical cores. Using instruction set ARMV8 (30)
+Minimizing a MIP problem
+
+The original problem has:
+    23 rows, 17 columns and 38 non-zero elements
+    8 binaries
+
+Starting the MIP solver with 1 thread and 1 task
+
+Presolving the problem
+
+Problem was solved during presolve
+
+Best solution   : 1300.000000000
+Best bound      : 1300.000000000
+Best gap        : 0.0000%
+Solve time      : 0.00
+Solve node      : 0
+MIP status      : stopped
+Solution status : integer optimal (relative gap limit 0)
+
+Violations      :     absolute     relative
+    bounds      :            0            0
+    rows        :            0            0
+    integrality :            0
+[tie-break stage] SECOND solve. Its objective is a lexicographic index (day_index*1000 + employee_index, plus route index), NOT money: the number COPT prints for this stage is not comparable with Z and is not the cost. Z is held by the row Z_fixed <= Z* + tolerance. The run's cost figure is the one computed from the returned schedule.
+Model fingerprint: c228d715
+
+Using Cardinal Optimizer v8.0.7 (e9a62f7d0e) on macOS (27.2.1 Build 26B131 - arm64)
+The CPU model is Apple M4
+Hardware has 10 physical cores and 10 logical cores. Using instruction set ARMV8 (30)
+Minimizing a MIP problem
+
+The original problem has:
+    24 rows, 17 columns and 45 non-zero elements
+    8 binaries
+
+Starting the MIP solver with 1 thread and 1 task
+
+Presolving the problem
+
+Problem was solved during presolve
+
+Best solution   : 4003.000000000
+Best bound      : 4003.000000000
+Best gap        : 0.0000%
+Solve time      : 0.00
+Solve node      : 0
+MIP status      : stopped
+Solution status : integer optimal (relative gap limit 0)
+
+Violations      :     absolute     relative
+    bounds      :            0            0
+    rows        :            0            0
+    integrality :            0
+========================================================================
+ReguFin scheduler - COPT run
+========================================================================
+spec_version   : spec-0001
+horizon days   : 3
+objects        : 4 task(s), 3 employee(s)
+------------------------------------------------------------------------
+OUTCOME        : OPTIMAL_PROVEN
+  claim        : cost-optimal to the declared gap tolerance
+  objective Z  : 1300.00  (self-reported by the solver)
+  best bound   : 1300.00  (self-reported)
+  gap          : 0.0 absolute / 0.0 relative
+  solver       : COPT library 8.0.7 (read via coptpy.GetLibVersion(i))
+  T1     in_house   E2   day 1   hours 6.0    overtime 0.0    cost     0.00
+  T2     in_house   E1   day 1   hours 10.0   overtime 2.0    cost   480.00
+  T3     outsourced R3       price   820.00
+  T4     in_house   E2   day 2   hours 4.0    overtime 0.0    cost     0.00
+------------------------------------------------------------------------
+Z (incremental scheduling cost) : 1300.00 = overtime 480.00 + outsourcing 820.00

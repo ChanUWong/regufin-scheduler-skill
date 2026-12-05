@@ -1,0 +1,13 @@
+ACCEPTED
+  spec          : examples/case-02/spec-conformant.json
+  classification: ACCEPTED
+  stages run    : [1, 2, 3, 4]
+  horizon days  : 3
+  objects       : 4 task(s), 3 employee(s)
+  budget        : 1300.0 HKD
+WARNINGS (non-blocking, kept separate from refusals)
+  - [None] /confirmed_by: confirmation 'test-only:synthetic-case-02' is tagged test-only: it is a synthetic confirmation, not a human approval of this specification, and no run may present it as one
+  - [DEF-02] /tasks/0/statutory_deadline_date: statutory_deadline_date is not supplied for task 'T1' while deadline_date 2027-03-02 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)
+  - [DEF-02] /tasks/1/statutory_deadline_date: statutory_deadline_date is not supplied for task 'T2' while deadline_date 2027-03-03 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)
+  - [DEF-02] /tasks/2/statutory_deadline_date: statutory_deadline_date is not supplied for task 'T3' while deadline_date 2027-03-03 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)
+  - [DEF-02] /tasks/3/statutory_deadline_date: statutory_deadline_date is not supplied for task 'T4' while deadline_date 2027-03-04 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)

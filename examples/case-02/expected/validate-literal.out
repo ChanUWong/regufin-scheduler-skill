@@ -1,0 +1,15 @@
+REFUSED - this document is not a usable specification (verdict REJECTED_INPUT)
+  spec          : examples/case-02/spec.json
+  stages run    : [1, 2, 3]
+  - [BLK-01] /confirmed_at
+      missing or unparseable confirmed_at
+  - [BLK-01] /confirmed_by
+      missing confirmed_by; a confirmation must carry a type tag and a name, 'human:<name>' or 'test-only:<label>'
+  - [BLK-14] /_sources
+      missing _sources: no leaf carrying a regulatory or instruction value can be checked
+WARNINGS (non-blocking, kept separate from refusals)
+  - [DEF-02] /tasks/0/statutory_deadline_date: statutory_deadline_date is not supplied for task 'T1' while deadline_date 2027-03-02 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)
+  - [DEF-02] /tasks/1/statutory_deadline_date: statutory_deadline_date is not supplied for task 'T2' while deadline_date 2027-03-03 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)
+  - [DEF-02] /tasks/2/statutory_deadline_date: statutory_deadline_date is not supplied for task 'T3' while deadline_date 2027-03-03 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)
+  - [M-BLK-14] /tasks/2/outsourcing/routes/0/permitted: permitted = true with no recorded approval basis (no pointer): the route is inadmissible, excluded from R*_j, and the run continues with this warning
+  - [DEF-02] /tasks/3/statutory_deadline_date: statutory_deadline_date is not supplied for task 'T4' while deadline_date 2027-03-04 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)

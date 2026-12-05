@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Local runs: results belong beside the input, not in the package
+/result.json
+/out/
+/tmp/
+
+# COPT: never commit a licence, key, wheel or binary
+license.dat
+license.key
+LICENSE.dat
+LICENSE.key
+*coptpy*.whl
+~/copt/
+
+# Credentials and environment files (this package needs none, so their presence would be a mistake)
+.env
+.env.*
+
+# OS noise
+.DS_Store

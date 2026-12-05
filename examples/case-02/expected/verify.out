@@ -1,0 +1,6 @@
+VERIFICATION: PASS
+  checker verdict  : PASS
+  claims           : None
+  checks run       : ATOMICITY, A, B, C, H, E, D, F, COST, G, TIGHTNESS, STATUS
+  checks unchecked : (none)
+  failures         : none

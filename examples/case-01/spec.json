@@ -1,0 +1,58 @@
+{
+  "spec_version": "spec-0001",
+  "schema_version": "0.1.0",
+  "status": "confirmed",
+  "content_hash": "15c73c1af8220911ab58975287122c1fd2ae0a6cdc8d2d13ee4a0696abbe118c",
+  "confirmed_at": "2026-11-22T17:50:00+08:00",
+  "confirmed_by": "test-only:synthetic-example-01",
+  "currency": "HKD",
+  "hours_unit": "decimal_hours",
+  "planning_window": {
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-01"
+  },
+  "calendar": {
+    "working_weekdays": [1, 2, 3, 4, 5],
+    "non_working_dates": []
+  },
+  "budget": {
+    "approved_amount_hkd": 1500.0
+  },
+  "employees": [
+    {
+      "employee_id": "E1",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 2.0,
+      "overtime_rate_hkd_per_hour": 200.0,
+      "eligible_task_ids": ["TA", "TB"],
+      "authorised": true,
+      "unavailable_dates": [],
+      "salary_hkd_per_period": 20000.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "TA",
+      "client_id": "C1",
+      "duration_hours": 6.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    },
+    {
+      "task_id": "TB",
+      "client_id": "C2",
+      "duration_hours": 4.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    }
+  ],
+  "_sources": {}
+}

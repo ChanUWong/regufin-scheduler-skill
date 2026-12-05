@@ -1,0 +1,122 @@
+{
+  "spec_version": "spec-0001",
+  "schema_version": "0.1.0",
+  "status": "confirmed",
+  "currency": "HKD",
+  "hours_unit": "decimal_hours",
+  "planning_window": {
+    "start_date": "2027-03-02",
+    "end_date": "2027-03-04"
+  },
+  "calendar": {
+    "working_weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "non_working_dates": []
+  },
+  "budget": {
+    "approved_amount_hkd": 1300.0
+  },
+  "employees": [
+    {
+      "employee_id": "E1",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 2.0,
+      "overtime_rate_hkd_per_hour": 240.0,
+      "eligible_task_ids": [
+        "T1",
+        "T2"
+      ],
+      "authorised": true,
+      "unavailable_dates": [
+        "2027-03-03"
+      ],
+      "salary_hkd_per_period": 24000.0
+    },
+    {
+      "employee_id": "E2",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 0.0,
+      "eligible_task_ids": [
+        "T1",
+        "T3",
+        "T4"
+      ],
+      "authorised": true,
+      "unavailable_dates": [],
+      "salary_hkd_per_period": 16000.0
+    },
+    {
+      "employee_id": "E3",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 2.0,
+      "overtime_rate_hkd_per_hour": 200.0,
+      "eligible_task_ids": [
+        "T2"
+      ],
+      "authorised": false,
+      "unavailable_dates": [],
+      "salary_hkd_per_period": 12000.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "T1",
+      "client_id": "CL-7",
+      "duration_hours": 6.0,
+      "ready_date": "2027-03-02",
+      "deadline_date": "2027-03-02",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    },
+    {
+      "task_id": "T2",
+      "client_id": "CL-8",
+      "duration_hours": 10.0,
+      "ready_date": "2027-03-02",
+      "deadline_date": "2027-03-03",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    },
+    {
+      "task_id": "T3",
+      "client_id": "CL-9",
+      "duration_hours": 9.0,
+      "ready_date": "2027-03-03",
+      "deadline_date": "2027-03-03",
+      "outsourcing": {
+        "permitted": true,
+        "routes": [
+          {
+            "route_id": "R3",
+            "provider_id": "PX",
+            "package_price_hkd": 820.0,
+            "intake_date": "2027-03-03",
+            "promised_completion_date": "2027-03-03",
+            "permitted": true
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "T4",
+      "client_id": "CL-11",
+      "duration_hours": 4.0,
+      "ready_date": "2027-03-03",
+      "deadline_date": "2027-03-04",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    }
+  ],
+  "content_hash": "f75ee491116980e04fca4c02f36e32a049ae111da3903c511505993e0e86ea26"
+}
