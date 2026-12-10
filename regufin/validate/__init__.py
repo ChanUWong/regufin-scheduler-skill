@@ -45,6 +45,11 @@ RULES_IMPLEMENTED = (
     # adapter-local
     "M-BLK-01", "M-BLK-02", "M-BLK-04", "M-BLK-05", "M-BLK-06", "M-BLK-07", "M-BLK-08",
     "M-BLK-09", "M-BLK-10", "M-BLK-11", "M-BLK-12", "M-BLK-13", "M-BLK-14", "M-BLK-15",
+    # RF-6A-001 / D-188: the three optional cost leaves (surplus surcharge, internal processing rate,
+    # task-level outsourcing price override) — a present one must be well formed, in range and 2 dp.
+    # Id minted as M-BLK-17: the earlier budget-provenance id is withdrawn by D-025/D-048 and may not be
+    # reinstated, so it is neither used nor named here.
+    "M-BLK-17",
 )
 
 #: Rule ids that are *not* implemented here, with the reason (see the RF-2-002 report and

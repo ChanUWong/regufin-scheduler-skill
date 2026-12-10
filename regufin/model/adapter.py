@@ -45,6 +45,25 @@ def D(value: Any) -> Optional[Decimal]:
     return Decimal(str(value))
 
 
+def _opt_float(value: Any) -> Optional[float]:
+    """An **optional** numeric leaf: absent -> `None`, present -> the number.
+
+    The two states are kept distinct on purpose. D-188 makes "absent" the extension switched off at
+    exactly 0, and that zero is a *declared* consequence at the point of use (`Task.internal_cost_hkd`,
+    `Route.surcharge`), not a substitution made here: collapsing `None` into `0.0` at the boundary would
+    make "the document said 0.00" and "the document said nothing" indistinguishable in the evidence.
+
+    A present non-number raises rather than being coerced: the validator refuses such a document before
+    this layer sees it, so reaching this line means a caller skipped validation and the model must not
+    invent a figure for it.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("an optional cost leaf must be a finite number when present, got %r" % (value,))
+    return float(value)
+
+
 @dataclass(frozen=True)
 class Employee:
     employee_id: str
@@ -76,8 +95,17 @@ class Route:
     promised_completion_date: Optional[str]
     intake_index: Optional[int]
     done_index: Optional[int]
+    #: D-188 / RF-6A-001: optional add-on charged **only when this route is selected**. `None` means the
+    #: field is absent from the document, which is the extension switched off at exactly 0 — a declared
+    #: behaviour, not a default supplied here. A present value is carried verbatim (the validator has
+    #: already refused anything negative or not 2 dp).
+    surcharge_hkd: Optional[float] = None
     admissible: bool = True
     admissibility_basis: str = "validator R*_j (permitted AND intake >= ready AND completion <= deadline)"
+
+    def surcharge(self) -> float:
+        """The surcharge in HKD, 0 when the field is absent. Never a substituted figure: absent *is* 0."""
+        return 0.0 if self.surcharge_hkd is None else float(self.surcharge_hkd)
 
 
 @dataclass(frozen=True)
@@ -94,7 +122,38 @@ class Task:
     deadline_snapped: bool = False
     deadline_snap_days: Optional[int] = None
     statutory_filing_fee_hkd: Optional[float] = None
+    #: D-188 / RF-6A-001, both optional and both `None` when the document does not state them:
+    #:   * `internal_cost_per_hour_hkd` prices internal processing at `rate * hours` and is charged only
+    #:     when the task is done in house;
+    #:   * `price_override_hkd` **replaces** `routes[].package_price_hkd` for whichever route of this task
+    #:     is selected. It is never added on top of a route price.
+    #: `None` here is the extension off at exactly 0, which is declared behaviour (D-188), not a default
+    #: invented by this layer.
+    internal_cost_per_hour_hkd: Optional[float] = None
+    price_override_hkd: Optional[float] = None
     routes: Tuple[Route, ...] = ()
+
+    def effective_price(self, route: Route) -> float:
+        """The outsourcing price that enters Z for `route`: the override when stated, else the list price.
+
+        One accessor, used by the objective, the budget row, the tie-break and the report, so "the override
+        replaces and never adds" is enforced in a single place rather than restated at four call sites.
+        """
+        if self.price_override_hkd is None:
+            return float(route.package_price_hkd)
+        return float(self.price_override_hkd)
+
+    def internal_cost_hkd(self) -> float:
+        """`rate * hours` for this task if done in house; 0 when the rate is absent."""
+        if self.internal_cost_per_hour_hkd is None:
+            return 0.0
+        return float(self.internal_cost_per_hour_hkd) * float(self.hours)
+
+    def has_internal_cost(self) -> bool:
+        return self.internal_cost_per_hour_hkd is not None
+
+    def has_price_override(self) -> bool:
+        return self.price_override_hkd is not None
 
 
 @dataclass(frozen=True)
@@ -307,10 +366,21 @@ def adapt(doc: Any, previous_spec_version: Optional[str] = None) -> AdaptedSpec:
                 stages_run=payload.get("stages_run"))
 
     # Raw routes, indexed by (task position, route_id), to look up price/provider/dates.
+    # D-188 / RF-6A-001: the two task-level optional cost leaves are looked up the same way, from the
+    # *document* rather than from the derived view — the derived view carries day indices, not prices,
+    # and this module deliberately does not re-derive day arithmetic (module docstring).
     raw_tasks = doc.get("tasks") or []
     raw_routes: Dict[Tuple[int, str], Dict[str, Any]] = {}
+    raw_internal_rate: Dict[int, Any] = {}
+    raw_price_override: Dict[int, Any] = {}
     for pos, raw_task in enumerate(raw_tasks):
+        if not isinstance(raw_task, dict):
+            continue
+        if "internal_cost_per_hour_hkd" in raw_task:
+            raw_internal_rate[pos] = raw_task.get("internal_cost_per_hour_hkd")
         outsourcing = raw_task.get("outsourcing") or {}
+        if isinstance(outsourcing, dict) and "price_override_hkd" in outsourcing:
+            raw_price_override[pos] = outsourcing.get("price_override_hkd")
         for route in outsourcing.get("routes") or []:
             rid = route.get("route_id")
             if rid is not None:
@@ -348,6 +418,7 @@ def adapt(doc: Any, previous_spec_version: Optional[str] = None) -> AdaptedSpec:
                     promised_completion_date=route.get("promised_completion_date"),
                     intake_index=index.get(route.get("intake_date") or ""),
                     done_index=index.get(route.get("promised_completion_date") or ""),
+                    surcharge_hkd=_opt_float(route.get("surcharge_hkd")),
                 )
             )
 
@@ -365,6 +436,8 @@ def adapt(doc: Any, previous_spec_version: Optional[str] = None) -> AdaptedSpec:
                 deadline_snapped=bool(raw.get("snap_days") or raw.get("deadline_snapped") or False),
                 deadline_snap_days=raw.get("snap_days"),
                 statutory_filing_fee_hkd=raw.get("statutory_filing_fee_hkd"),
+                internal_cost_per_hour_hkd=_opt_float(raw_internal_rate.get(pos)),
+                price_override_hkd=_opt_float(raw_price_override.get(pos)),
                 routes=tuple(routes),
             )
         )

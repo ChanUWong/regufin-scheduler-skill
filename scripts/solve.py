@@ -94,10 +94,19 @@ def render(payload):
     if cost:
         incremental = cost.get("incremental_scheduling_cost") or {}
         lines.append("-" * 72)
-        lines.append("Z (incremental scheduling cost) : %s = overtime %s + outsourcing %s"
+        # The extension terms are appended only when the record prices them above 0.00, so a two-term run
+        # prints exactly the line it always printed.
+        extra = ""
+        for label, key in (("surcharge", "surcharge_total_hkd"),
+                           ("internal", "internal_processing_total_hkd")):
+            stated = _money(incremental.get(key))
+            if stated not in (None, "0.00"):
+                extra += " + %s %s" % (label, stated)
+        lines.append("Z (incremental scheduling cost) : %s = overtime %s + outsourcing %s%s"
                      % (_money(incremental.get("objective_total_hkd")),
                         _money(incremental.get("overtime_total_hkd")),
-                        _money(incremental.get("outsourcing_total_hkd"))))
+                        _money(incremental.get("outsourcing_total_hkd")),
+                        extra))
     if not payload.get("schedule"):
         lines.append("-" * 72)
         lines.append("NO SCHEDULE EMITTED: nothing is synthesised for a run without an incumbent")

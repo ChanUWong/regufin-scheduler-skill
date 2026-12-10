@@ -6,7 +6,9 @@ returns for local private companies with share capital) and
 
 1. **validates** it (required fields, ranges, calendar, `_sources` coverage), giving a field path and a
    rule id for every refusal;
-2. **solves** it to cost optimality with COPT — `Z = incremental overtime + approved outsourcing`;
+2. **solves** it to cost optimality with COPT —
+   `Z = incremental overtime + approved outsourcing + route surcharge + internal processing`
+   (the last two are optional leaves that are exactly 0 when the document does not state them);
 3. **verifies** the result independently (a checker that shares no code with the solver and re-derives
    dates, load, overtime attribution and cost, exact Decimal arithmetic);
 4. **summarises** the money in three lines that never merge: Z, committed salaries, fixed statutory
@@ -70,5 +72,6 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 | `regufin/` | vendored non-LLM core: `spec/`, `validate/`, `verify/`, `model/`, `baseline/` |
 | `scripts/` | four entry points (validate, solve, verify, summarise) |
 | `examples/case-01/` | a runnable synthetic case with its expected output |
-| `tests/` | 27 offline tests (validation, checker mutations, cost separation, portability) |
+| `examples/case-03/` | the four cost terms on one hand-checkable day (`Z = 980.00`) |
+| `tests/` | 43 offline tests (validation, optional cost leaves, checker mutations, cost separation, portability) |
 | `docs/` | input schema, limitations, COPT setup |

@@ -1,0 +1,112 @@
+ACCEPTED
+  spec          : examples/case-03/spec.json
+  classification: ACCEPTED
+  stages run    : [1, 2, 3, 4]
+  horizon days  : 1
+  objects       : 3 task(s), 1 employee(s)
+  budget        : 980.0 HKD
+WARNINGS (non-blocking, kept separate from refusals)
+  - [None] /confirmed_by: confirmation 'test-only:rf6a-002r-F' is tagged test-only: it is a synthetic confirmation, not a human approval of this specification, and no run may present it as one
+  - [DEF-02] /tasks/0/statutory_deadline_date: statutory_deadline_date is not supplied for task 'TA' while deadline_date 2026-12-01 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)
+  - [DEF-02] /tasks/1/statutory_deadline_date: statutory_deadline_date is not supplied for task 'TB' while deadline_date 2026-12-01 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)
+  - [DEF-02] /tasks/2/statutory_deadline_date: statutory_deadline_date is not supplied for task 'TC' while deadline_date 2026-12-01 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)
+
+Cardinal Optimizer v8.0.7. Build date Sep 20 2026
+Copyright Cardinal Operations 2026. All Rights Reserved
+
+Setting parameter 'TimeLimit' to 60
+Setting parameter 'RelGap' to 0
+Setting parameter 'Threads' to 1
+Setting parameter 'Logging' to 1
+Setting parameter 'LogToConsole' to 0
+Setting log file to /var/folders/kq/mvsgcffx75gbtfh7cyq5v5wc0000gn/T/regufin_copt_log_hpkeoxu7/copt.log
+Model fingerprint: 41c15766
+
+Using Cardinal Optimizer v8.0.7 (e9a62f7d0e) on macOS (27.2.1 Build 26B131 - arm64)
+The CPU model is Apple M4
+Hardware has 10 physical cores and 10 logical cores. Using instruction set ARMV8 (30)
+Minimizing a MIP problem
+
+The original problem has:
+    6 rows, 7 columns and 13 non-zero elements
+    6 binaries
+
+Starting the MIP solver with 1 thread and 1 task
+
+Presolving the problem
+
+Problem was solved during presolve
+
+Best solution   : 980.000000000
+Best bound      : 980.000000000
+Best gap        : 0.0000%
+Solve time      : 0.00
+Solve node      : 0
+MIP status      : stopped
+Solution status : integer optimal (relative gap limit 0)
+
+Violations      :     absolute     relative
+    bounds      :            0            0
+    rows        :            0            0
+    integrality :            0
+[tie-break stage] SECOND solve. Its objective is a lexicographic index (day_index*1000 + employee_index, plus route index), NOT money: the number COPT prints for this stage is not comparable with Z and is not the cost. Z is held by the row Z_fixed <= Z* + tolerance. The run's cost figure is the one computed from the returned schedule.
+Model fingerprint: c64a234
+
+Using Cardinal Optimizer v8.0.7 (e9a62f7d0e) on macOS (27.2.1 Build 26B131 - arm64)
+The CPU model is Apple M4
+Hardware has 10 physical cores and 10 logical cores. Using instruction set ARMV8 (30)
+Minimizing a MIP problem
+
+The original problem has:
+    7 rows, 7 columns and 16 non-zero elements
+    6 binaries
+
+Starting the MIP solver with 1 thread and 1 task
+
+Presolving the problem
+
+Problem was solved during presolve
+
+Best solution   : 2001.000000000
+Best bound      : 2001.000000000
+Best gap        : 0.0000%
+Solve time      : 0.00
+Solve node      : 0
+MIP status      : stopped
+Solution status : integer optimal (relative gap limit 0)
+
+Violations      :     absolute     relative
+    bounds      :            0            0
+    rows        :            0            0
+    integrality :            0
+========================================================================
+ReguFin scheduler - COPT run
+========================================================================
+spec_version   : spec-0002
+horizon days   : 1
+objects        : 3 task(s), 1 employee(s)
+------------------------------------------------------------------------
+OUTCOME        : OPTIMAL_PROVEN
+  claim        : cost-optimal to the declared gap tolerance
+  objective Z  : 980.00  (self-reported by the solver)
+  best bound   : 980.00  (self-reported)
+  gap          : 0.0 absolute / 0.0 relative
+  solver       : COPT library 8.0.7 (read via coptpy.GetLibVersion(i))
+  TA     in_house   E1   day 1   hours 5.0    overtime 0.0    cost   150.00
+  TB     in_house   E1   day 1   hours 4.0    overtime 1.0    cost   180.00
+  TC     outsourced R-C1     price   500.00
+------------------------------------------------------------------------
+Z (incremental scheduling cost) : 980.00 = overtime 100.00 + outsourcing 600.00 + surcharge 50.00 + internal 230.00
+
+VERIFICATION: PASS
+  checker verdict  : PASS
+  claims           : None
+  checks run       : ATOMICITY, A, B, C, H, E, D, F, COST, G, TIGHTNESS, STATUS
+  checks unchecked : (none)
+  failures         : none
+
+Z (incremental scheduling cost) : 980.00 HKD  = overtime 100.00 + outsourcing 600.00 + surcharge 50.00 + internal 230.00
+  committed salaries            : 20000.00  (unchanged; not in Z; not a saving; supplied for 1 employee(s))
+  fixed statutory filing fees   : UNCHECKED  (no fee supplied for 3 task(s); not totalled as 0)
+  budget / residual             : 980.00 / 0.00
+  solver outcome                : OPTIMAL_PROVEN

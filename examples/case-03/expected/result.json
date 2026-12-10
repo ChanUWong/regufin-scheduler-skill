@@ -1,0 +1,210 @@
+{
+  "status": "OPTIMAL_PROVEN",
+  "permitted_claim": "cost-optimal to the declared gap tolerance",
+  "outcome_reason": "incumbent found, MIP status OPTIMAL, relative gap 0 <= tolerance 0",
+  "objective_value": 980.0,
+  "best_bound": 980.0,
+  "gap_absolute": 0.0,
+  "gap_relative": 0.0,
+  "gap_kind_used": "relative",
+  "copt_reported_gap": 0.0,
+  "gap_relative_denominator": "|Z - best_bound| / |best_bound|; when best_bound = 0 the gap is reported in absolute terms only and this ratio is not computed",
+  "has_incumbent": true,
+  "mip_status_code": 1,
+  "mip_status_name": "OPTIMAL",
+  "solution_status_text": "integer optimal (relative gap limit 0)",
+  "solution_status_source": "parsed from the COPT log line 'Solution status : ...' because coptpy 8.0.7 exposes no queryable attribute for it (measured: getAttr('MipSolStatus') -> Invalid attribute name)",
+  "time_limit_seconds": 60.0,
+  "runtime_seconds": 0.002775907516479492,
+  "parameter_settings": {
+    "TimeLimit": 60.0,
+    "RelGap": 0.0,
+    "Threads": 1,
+    "Logging": 1,
+    "LogToConsole": 0
+  },
+  "solver_version": "COPT library 8.0.7 (read via coptpy.GetLibVersion(i))",
+  "python_version": "3.9.6 (CPython) at /Library/Developer/CommandLineTools/usr/bin/python3",
+  "run_at": "2026-12-10T23:42:04+08:00",
+  "spec_version": "spec-0002",
+  "content_hash": "e33d177ce9ecbe63220b0efb470cf6d63b68949f5836cc419f76c30389b609bb",
+  "diagnostics": [
+    "raw COPT log: 'MIP status : stopped'; raw COPT log: 'Solution status : integer optimal (relative gap limit 0)' (recorded verbatim; the log's wording is the solve state, not the enum)",
+    "raw COPT attributes: m.status = 1, HasMipSol = True, BestBnd = 980.0, BestGap = 0.0, objval = 980.0",
+    "gap quantities, named: COPT BestGap (solver's own attribute) = 0.0; derived abs_gap (|Z - best_bound|) = 0.0; derived rel_gap (abs_gap / |best_bound|) = 0.0 (defined); the tolerance decision used the relative gap 0.0",
+    "permitted claim source: MODEL_NOTE \u00a711.4's layer-3 table. Validation gate (condition (a)): PASSED -- this model was built by adapt() from a document validate_document ACCEPTED at stages 1-4, so a proven infeasibility may be called solver-certified. No field of this record claims independent corroboration: that requires a distinct method (layer 2, the checker) and is not the producer's to assert",
+    "tie-break: lexicographic (day_index, employee_id, route_id) applied; second-solve raw MIP status 1, second-solve objective 2001.0 in index units (not money, not comparable with Z); recomputed Z unchanged at 980.000000",
+    "objective recomputed from the reported schedule: 980.0"
+  ],
+  "schedule": [
+    {
+      "task_id": "TA",
+      "client_id": "C1",
+      "deadline_basis": "supplied",
+      "deadline_date": "2026-12-01",
+      "deadline_snapped": false,
+      "deadline_snap_days": null,
+      "mode": "in_house",
+      "employee_id": "E1",
+      "day_index": 1,
+      "work_date": "2026-12-01",
+      "hours": 5.0,
+      "overtime_hours_attributed": 0.0,
+      "overtime_cost_hkd": 0.0,
+      "internal_cost_per_hour_hkd": 30.0,
+      "internal_cost_hkd": 150.0,
+      "internal_cost_activated": true,
+      "surcharge_hkd": 0.0,
+      "surcharge_activated": false,
+      "cost_contribution_hkd": 150.0
+    },
+    {
+      "task_id": "TB",
+      "client_id": "C2",
+      "deadline_basis": "supplied",
+      "deadline_date": "2026-12-01",
+      "deadline_snapped": false,
+      "deadline_snap_days": null,
+      "mode": "in_house",
+      "employee_id": "E1",
+      "day_index": 1,
+      "work_date": "2026-12-01",
+      "hours": 4.0,
+      "overtime_hours_attributed": 1.0,
+      "overtime_cost_hkd": 100.0,
+      "internal_cost_per_hour_hkd": 20.0,
+      "internal_cost_hkd": 80.0,
+      "internal_cost_activated": true,
+      "surcharge_hkd": 0.0,
+      "surcharge_activated": false,
+      "cost_contribution_hkd": 180.0
+    },
+    {
+      "task_id": "TC",
+      "client_id": "C3",
+      "deadline_basis": "supplied",
+      "deadline_date": "2026-12-01",
+      "deadline_snapped": false,
+      "deadline_snap_days": null,
+      "mode": "outsourced",
+      "route_id": "R-C1",
+      "provider_id": "P1",
+      "package_price_hkd": 500.0,
+      "effective_outsourcing_price_hkd": 600.0,
+      "price_override_applied": true,
+      "surcharge_hkd": 50.0,
+      "surcharge_activated": true,
+      "internal_cost_hkd": 0.0,
+      "internal_cost_activated": false,
+      "intake_date": "2026-12-01",
+      "promised_completion_date": "2026-12-01",
+      "day_index": 1,
+      "hours": 0.0,
+      "overtime_hours_attributed": 0.0,
+      "overtime_cost_hkd": 0.0,
+      "cost_contribution_hkd": 650.0
+    }
+  ],
+  "outsourcing_decisions": [
+    {
+      "task_id": "TC",
+      "client_id": "C3",
+      "deadline_basis": "supplied",
+      "deadline_date": "2026-12-01",
+      "deadline_snapped": false,
+      "deadline_snap_days": null,
+      "mode": "outsourced",
+      "route_id": "R-C1",
+      "provider_id": "P1",
+      "package_price_hkd": 500.0,
+      "effective_outsourcing_price_hkd": 600.0,
+      "price_override_applied": true,
+      "surcharge_hkd": 50.0,
+      "surcharge_activated": true,
+      "internal_cost_hkd": 0.0,
+      "internal_cost_activated": false,
+      "intake_date": "2026-12-01",
+      "promised_completion_date": "2026-12-01",
+      "day_index": 1,
+      "hours": 0.0,
+      "overtime_hours_attributed": 0.0,
+      "overtime_cost_hkd": 0.0,
+      "cost_contribution_hkd": 650.0
+    }
+  ],
+  "employee_day_overtime": [
+    {
+      "employee_id": "E1",
+      "day_index": 1,
+      "work_date": "2026-12-01",
+      "overtime_hours": 1.0
+    }
+  ],
+  "utilisation": [
+    {
+      "employee_id": "E1",
+      "day_index": 1,
+      "work_date": "2026-12-01",
+      "available": true,
+      "workload_hours": 9.0,
+      "regular_hours_used": 8.0,
+      "overtime_hours": 1.0,
+      "cap_reg": 8.0,
+      "cap_ot": 2.0,
+      "rate_ot": 100.0,
+      "overtime_cost_hkd": 100.0
+    }
+  ],
+  "cost_report": {
+    "committed_salary": {
+      "amount_hkd": 20000.0,
+      "employee_count_with_supplied_salary": 1,
+      "treatment": "committed cost, reported unchanged; not in Z, not a saving created by scheduling (MODEL_NOTE \u00a76.2)"
+    },
+    "fixed_statutory_filing_fees": {
+      "amount_hkd": null,
+      "tasks_with_supplied_fee": 0,
+      "tasks_with_unsupplied_fee": 3,
+      "treatment": "fixed per filing, non-differential; not in Z, not a saving.  Where no fee was supplied the value stays UNVERIFIED and is not totalled as zero (R4 / owner decision P-3)"
+    },
+    "incremental_scheduling_cost": {
+      "objective_total_hkd": 980.0,
+      "overtime_total_hkd": 100.0,
+      "outsourcing_total_hkd": 600.0,
+      "surcharge_total_hkd": 50.0,
+      "internal_processing_total_hkd": 230.0,
+      "components_activated": {
+        "overtime": true,
+        "outsourcing": true,
+        "outsourcing_surcharge": true,
+        "internal_processing": true
+      },
+      "declared_leaves": {
+        "routes_with_surcharge": 2,
+        "tasks_with_internal_cost_rate": 3,
+        "tasks_with_price_override": 1
+      },
+      "definition": "Z = overtime cost + outsourcing cost at the effective price + outsourcing surcharge + variable internal processing cost. Four terms (D-188, RF-6A-001): the outsourcing term is `routes[].package_price_hkd`, replaced by `tasks[].outsourcing.price_override_hkd` when that is stated (replaced, never added); the surcharge is charged only for the selected route; the internal term is `internal_cost_per_hour_hkd x duration_hours` and is charged only when the task is done in house. Fixed salaries and statutory filing fees stay outside Z and are reported separately below (MODEL_NOTE \u00a76.1-\u00a76.3)",
+      "absent_field_semantics": "An absent optional leaf is the extension switched off at exactly 0.00 HKD. That is declared behaviour of D-188, not a default filled in by this layer: the document states no value, so no value is charged, and no `_sources` pointer is required for a leaf that does not exist. A leaf that IS stated must be well formed, in range, 2 dp and cited (M-BLK-12 / M-BLK-16)."
+    },
+    "budget_hkd": 980.0,
+    "residual_budget_hkd": 0.0
+  },
+  "schedule_present": true,
+  "refused": false,
+  "input": {
+    "spec_version": "spec-0002",
+    "content_hash": "e33d177ce9ecbe63220b0efb470cf6d63b68949f5836cc419f76c30389b609bb",
+    "schema_version": "0.1.0",
+    "confirmed_by": "test-only:rf6a-002r-F",
+    "N": 1,
+    "budget_hkd": 980.0,
+    "task_count": 3,
+    "employee_count": 1,
+    "adapted_at": "2026-12-10T23:42:04+08:00",
+    "validation_warning_count": 4,
+    "wall_clock_seconds": 0.0211,
+    "threads": 1,
+    "time_limit_seconds": 60.0
+  }
+}

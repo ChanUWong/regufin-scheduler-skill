@@ -80,9 +80,18 @@ whole as one approved route. Splitting is not expressible.
 | `documents` | array | no | `{doc_id, ready_date}` — required documents must be ready before work starts |
 | `outsourcing` | object | yes | `{permitted: bool, routes: [...]}`; `routes` may be empty |
 | `statutory_filing_fee_hkd` | number | no | fixed and non-differential: reported separately, never in Z. If not supplied the fee is **UNCHECKED**, never 0 |
+| `internal_cost_per_hour_hkd` | number | no | optional cost leaf: prices this task's own processing at `rate × duration_hours`, charged **only when the task is done in house**. Absent = switched off at exactly 0; present must be `≥ 0` and 2 dp, else `M-BLK-17`. Salaries stay outside Z |
 
 `outsourcing.routes[]`: `route_id`, `provider_id`, `package_price_hkd` (strictly positive, **whole
-package**, not per hour), `intake_date`, `promised_completion_date`, `permitted` (bool).
+package**, not per hour), `intake_date`, `promised_completion_date`, `permitted` (bool), and the
+optional `surcharge_hkd` (`≥ 0`, 2 dp) — charged **only when this route is the one selected**.
+
+`outsourcing.price_override_hkd` (optional, `> 0`, 2 dp) **replaces** the selected route's
+`package_price_hkd` for that task; it is never added on top of it.
+
+Both leaves are off at **exactly 0** when absent — declared behaviour, not a substituted default. A
+present leaf that is negative, not 2 dp or not a number is refused (`M-BLK-17`) at the exact field path,
+before the adapter or the solver sees the document.
 
 ## `_sources` — the approval basis
 

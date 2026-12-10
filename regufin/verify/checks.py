@@ -830,6 +830,7 @@ class Checker(object):
                 )
             )
         outsourcing_total = Decimal(0)
+        surcharge_total = Decimal(0)
         for entry in self.candidate.assignments:
             if entry.mode != "outsourced":
                 continue
@@ -841,12 +842,47 @@ class Checker(object):
                 # priced from the candidate's claim only if the spec has no such route; the E finding above
                 # already blocks it, and charging an unknown price would invent a cost.
                 continue
-            outsourcing_total += route.price
-            arithmetic.append("%s outsourced via %s: %s" % (task.id, route.id, money(route.price)))
-        incremental = overtime_total + outsourcing_total
+            # D-188: the recomputation charges the price the specification says is billed — a stated task
+            # override *replaces* the list price and is never added to it. Read through the one accessor so
+            # "replaces, never adds" is enforced in the same place the model uses.
+            billed = task.effective_price(route)
+            outsourcing_total += billed
+            arithmetic.append(
+                "%s outsourced via %s: %s%s"
+                % (
+                    task.id,
+                    route.id,
+                    money(billed),
+                    " (task price_override replaces the list price %s)" % money(route.price)
+                    if task.price_override is not None
+                    else "",
+                )
+            )
+            # D-188: a surcharge is charged only when this route is the one selected — which is exactly here.
+            if route.surcharge:
+                surcharge_total += route.surcharge
+                arithmetic.append("%s surcharge on %s: %s" % (task.id, route.id, money(route.surcharge)))
+        internal_total = Decimal(0)
+        for entry in self.candidate.assignments:
+            if entry.mode != "in_house":
+                continue
+            if entry.task_id not in self.parameters.tasks:
+                continue  # A has already reported the unknown task; there is nothing to measure
+            task = self.parameters.task(entry.task_id)
+            term = task.internal_cost()  # rate * duration_hours, 0 when the leaf is absent
+            if not term:
+                continue
+            internal_total += term
+            arithmetic.append(
+                "%s in house: %s h x %s/h = %s"
+                % (task.id, money(task.hours), money(task.internal_rate), money(term))
+            )
+        incremental = overtime_total + outsourcing_total + surcharge_total + internal_total
         self.result.cost = {
             "overtime_total_hkd": overtime_total,
             "outsourcing_total_hkd": outsourcing_total,
+            "surcharge_total_hkd": surcharge_total,
+            "internal_processing_total_hkd": internal_total,
             "incremental_total_hkd": incremental,
             "arithmetic": arithmetic,
         }
@@ -854,13 +890,16 @@ class Checker(object):
         if self.candidate.objective is not None and not objective_matches(self.candidate.objective, incremental):
             self._fail(
                 "COST",
-                "reported objective %s != recomputed incremental cost %s (overtime %s + outsourcing %s); "
+                "reported objective %s != recomputed incremental cost %s (overtime %s + outsourcing %s + "
+                "surcharge %s + internal %s); "
                 "compared with |difference| <= OBJECTIVE_TOLERANCE = %s, which is exact (D-019)"
                 % (
                     money(self.candidate.objective),
                     money(incremental),
                     money(overtime_total),
                     money(outsourcing_total),
+                    money(surcharge_total),
+                    money(internal_total),
                     money(OBJECTIVE_TOLERANCE),
                 ),
                 measured=money(self.candidate.objective),
@@ -870,6 +909,10 @@ class Checker(object):
         for field, recomputed in (
             ("overtime_total_hkd", overtime_total),
             ("outsourcing_total_hkd", outsourcing_total),
+            # D-188: the two extension terms are only present in a record that priced them; when absent the
+            # recomputed value is exactly 0 and there is nothing claimed to convict.
+            ("surcharge_total_hkd", surcharge_total),
+            ("internal_processing_total_hkd", internal_total),
             ("incremental_total_hkd", incremental),
             # F-12 / D-184: `objective_total_hkd` is the block's own two-term total, so it reconciles with
             # the recomputed incremental cost. It is a claimed figure being checked, not the authority, and

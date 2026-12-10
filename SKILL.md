@@ -1,6 +1,6 @@
 ---
 name: regufin-scheduler
-description: Cost-optimal scheduling of Hong Kong company-secretarial preparation packages (Form NAR1 annual returns) under deadlines, staff capacity, eligibility, approved budget and approved outsourcing routes — with an independent verifier that re-derives the schedule and the incremental cost. Use when asked to schedule preparation tasks, to minimise overtime plus outsourcing cost, to check a proposed schedule for constraint or cost errors, or to report a three-line cost summary that keeps committed salaries and statutory fees out of the optimisation objective.
+description: Cost-optimal scheduling of Hong Kong company-secretarial preparation packages (Form NAR1 annual returns) under deadlines, staff capacity, eligibility, approved budget and approved outsourcing routes — with an independent verifier that re-derives the schedule and the incremental cost. Use when asked to schedule preparation tasks, to minimise overtime plus outsourcing cost (with optional route surcharge, task-level price override and internal processing rate), to check a proposed schedule for constraint or cost errors, or to report a three-line cost summary that keeps committed salaries and statutory fees out of the optimisation objective.
 ---
 
 # ReguFin Scheduler
@@ -11,7 +11,18 @@ overtime and cost from the specification and compares them with what the solver 
 
 ## What it optimises
 
-    Z = incremental overtime cost + approved outsourcing cost
+    Z = incremental overtime cost + approved outsourcing cost + route surcharge + internal processing cost
+
+The last two terms are optional leaves of the specification and are **exactly 0 when the document does
+not state them**, so a specification that names neither costs the same as before they existed:
+
+* `routes[].surcharge_hkd` — charged only when that route is the one selected;
+* `tasks[].outsourcing.price_override_hkd` — **replaces** the selected route's list price, never added to it;
+* `tasks[].internal_cost_per_hour_hkd` — prices a task's own processing at `rate × duration_hours`,
+  charged only when the task is done in house.
+
+A present but malformed leaf (negative, not 2 dp, or not a number) is refused by the validator with
+`M-BLK-17` before the model sees it.
 
 "Committed salaries" and "fixed statutory filing fees" are **reported separately and are never part
 of Z**. Nothing here is presented as a saving created by scheduling.
@@ -93,7 +104,7 @@ Required fields, ranges and the field-by-field contract: `docs/INPUT_SCHEMA.md`.
 
 ## Tests
 
-    python3 -m unittest discover -s tests -v      # 27 tests, no COPT, no network
+    python3 -m unittest discover -s tests -v      # 43 tests, no COPT, no network
 
 ## Limits, stated up front
 

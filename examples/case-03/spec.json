@@ -1,0 +1,208 @@
+{
+  "spec_version": "spec-0002",
+  "schema_version": "0.1.0",
+  "status": "confirmed",
+  "currency": "HKD",
+  "hours_unit": "decimal_hours",
+  "planning_window": {
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-01"
+  },
+  "calendar": {
+    "working_weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "non_working_dates": []
+  },
+  "budget": {
+    "approved_amount_hkd": 980.0
+  },
+  "employees": [
+    {
+      "employee_id": "E1",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 2.0,
+      "overtime_rate_hkd_per_hour": 100.0,
+      "eligible_task_ids": [
+        "TA",
+        "TB",
+        "TC"
+      ],
+      "authorised": true,
+      "unavailable_dates": [],
+      "salary_hkd_per_period": 20000.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "TA",
+      "client_id": "C1",
+      "duration_hours": 5.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "internal_cost_per_hour_hkd": 30.0,
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    },
+    {
+      "task_id": "TB",
+      "client_id": "C2",
+      "duration_hours": 4.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "internal_cost_per_hour_hkd": 20.0,
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    },
+    {
+      "task_id": "TC",
+      "client_id": "C3",
+      "duration_hours": 6.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "internal_cost_per_hour_hkd": 60.0,
+      "outsourcing": {
+        "permitted": true,
+        "price_override_hkd": 600.0,
+        "routes": [
+          {
+            "route_id": "R-C1",
+            "provider_id": "P1",
+            "package_price_hkd": 500.0,
+            "surcharge_hkd": 50.0,
+            "intake_date": "2026-12-01",
+            "promised_completion_date": "2026-12-01",
+            "permitted": true
+          },
+          {
+            "route_id": "R-C2",
+            "provider_id": "P2",
+            "package_price_hkd": 480.0,
+            "surcharge_hkd": 120.0,
+            "intake_date": "2026-12-01",
+            "promised_completion_date": "2026-12-01",
+            "permitted": true
+          }
+        ]
+      }
+    }
+  ],
+  "_sources": {
+    "/tasks/0/internal_cost_per_hour_hkd": {
+      "kind": "instruction",
+      "ref_id": "RATE-TA",
+      "locator": "synthetic provenance for internal_cost_per_hour_hkd",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/internal_cost_per_hour_hkd": {
+      "kind": "instruction",
+      "ref_id": "RATE-TB",
+      "locator": "synthetic provenance for internal_cost_per_hour_hkd",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/internal_cost_per_hour_hkd": {
+      "kind": "instruction",
+      "ref_id": "RATE-TC",
+      "locator": "synthetic provenance for internal_cost_per_hour_hkd",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/price_override_hkd": {
+      "kind": "instruction",
+      "ref_id": "OVERRIDE-TC",
+      "locator": "synthetic provenance for price_override_hkd",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/permitted": {
+      "kind": "instruction",
+      "ref_id": "MGMT-TC",
+      "locator": "management instruction: outsourcing approved for C3",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/routes/0/permitted": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-R-C1",
+      "locator": "provider quotation R-C1 (permitted)",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/routes/0/package_price_hkd": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-R-C1",
+      "locator": "provider quotation R-C1 (package_price_hkd)",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/routes/0/surcharge_hkd": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-R-C1",
+      "locator": "provider quotation R-C1 (surcharge_hkd)",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/routes/0/intake_date": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-R-C1",
+      "locator": "provider quotation R-C1 (intake_date)",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/routes/0/promised_completion_date": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-R-C1",
+      "locator": "provider quotation R-C1 (promised_completion_date)",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/routes/1/permitted": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-R-C2",
+      "locator": "provider quotation R-C2 (permitted)",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/routes/1/package_price_hkd": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-R-C2",
+      "locator": "provider quotation R-C2 (package_price_hkd)",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/routes/1/surcharge_hkd": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-R-C2",
+      "locator": "provider quotation R-C2 (surcharge_hkd)",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/routes/1/intake_date": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-R-C2",
+      "locator": "provider quotation R-C2 (intake_date)",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/2/outsourcing/routes/1/promised_completion_date": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-R-C2",
+      "locator": "provider quotation R-C2 (promised_completion_date)",
+      "retrieved_at": "2026-12-08T18:00:00+08:00",
+      "verification": "verified"
+    }
+  },
+  "confirmed_by": "test-only:rf6a-002r-F",
+  "confirmed_at": "2026-12-08T19:05:00+08:00",
+  "content_hash": "e33d177ce9ecbe63220b0efb470cf6d63b68949f5836cc419f76c30389b609bb"
+}

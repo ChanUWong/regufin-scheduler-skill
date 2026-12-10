@@ -50,6 +50,10 @@ def collect(payload):
         "objective_total": money(incremental.get("objective_total_hkd")),
         "overtime_total": money(incremental.get("overtime_total_hkd")),
         "outsourcing_total": money(incremental.get("outsourcing_total_hkd")),
+        # Optional extension terms: shown only when the record states them, so a two-term run prints
+        # exactly the line it always printed.
+        "surcharge_total": money(incremental.get("surcharge_total_hkd")),
+        "internal_total": money(incremental.get("internal_processing_total_hkd")),
         "committed_salary": money(salary.get("amount_hkd")),
         "salary_supplied_by": salary.get("employee_count_with_supplied_salary"),
         "statutory_fees": money(fees.get("amount_hkd")),
@@ -63,11 +67,24 @@ def collect(payload):
     return rows
 
 
+def extra_terms(rows):
+    """The extension terms a record actually prices, as `" + surcharge 50.00"` fragments.
+
+    Empty when both terms are 0.00 or unstated, so a specification that names neither leaf prints exactly
+    the two-term line it always printed (the demonstrated case-01 output stays byte-identical).
+    """
+    fragments = []
+    for label, key in (("surcharge", "surcharge_total"), ("internal", "internal_total")):
+        if rows.get(key) not in (None, "0.00"):
+            fragments.append(" + %s %s" % (label, rows[key]))
+    return "".join(fragments)
+
+
 def as_text(rows):
     lines = []
-    lines.append("Z (incremental scheduling cost) : %s HKD  = overtime %s + outsourcing %s"
+    lines.append("Z (incremental scheduling cost) : %s HKD  = overtime %s + outsourcing %s%s"
                  % (rows["objective_total"], rows["overtime_total"] or UNCHECKED,
-                    rows["outsourcing_total"] or UNCHECKED))
+                    rows["outsourcing_total"] or UNCHECKED, extra_terms(rows)))
     lines.append("  committed salaries            : %s  (unchanged; not in Z; not a saving; supplied for %s employee(s))"
                  % (rows["committed_salary"] or UNCHECKED, rows["salary_supplied_by"]))
     if rows["statutory_fees"] is None:
@@ -90,6 +107,8 @@ def as_markdown(rows):
         % rows["objective_total"],
         "|   overtime | %s | yes |" % (rows["overtime_total"] or UNCHECKED),
         "|   outsourcing | %s | yes |" % (rows["outsourcing_total"] or UNCHECKED),
+        "|   surcharge (optional leaf) | %s | yes |" % (rows["surcharge_total"] or "not stated"),
+        "|   internal processing (optional leaf) | %s | yes |" % (rows["internal_total"] or "not stated"),
         "| committed salaries (unchanged) | %s | **no** |"
         % (rows["committed_salary"] or UNCHECKED),
         "| fixed statutory filing fees (unchanged) | %s | **no** |"

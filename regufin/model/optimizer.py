@@ -122,6 +122,49 @@ class ModelBundle:
     constraint_names: List[str] = field(default_factory=list)
     structural: List[str] = field(default_factory=list)
     apply_mask_counts: Dict[str, int] = field(default_factory=dict)
+    #: D-188 / RF-6A-001: the four Z terms exactly as they were put into the objective and (G), kept so the
+    #: tie-break and the report cannot rebuild a slightly different expression.
+    z_terms: Dict[str, Any] = field(default_factory=dict)
+
+
+def _z_terms(spec: AdaptedSpec, bundle: "ModelBundle") -> Dict[str, Any]:
+    """The four terms of Z, built once and reused by the objective, row (G), the tie-break and the report.
+
+        Z = overtime + outsourcing at the effective price + outsourcing surcharge + internal processing
+
+    Three of the four are direct sums over existing columns. The internal term is written
+
+        rate[j] * hours[j] * (1 - sum_{r in R*_j} z[j,r])
+
+    which is linear in the **existing** binaries: no new decision variable, no new staffing category. Row
+    (A) forces `sum_e sum_d x[j,e,d] + sum_r z[j,r] = 1`, so the factor `(1 - sum_r z)` is 1 exactly when
+    the task is done in house and 0 when it is outsourced — the term vanishes for an outsourced package,
+    which is what "0 when outsourced" means. With `routes = []` the inner sum is empty, the task can only
+    be internal, and the expression already gives `rate * hours` with no special case.
+
+    The outsourcing term uses `task.effective_price(route)`, the single accessor that implements D-188's
+    "the override replaces, never adds". If it were added anywhere else, the two numbers would drift.
+    """
+    overtime = coptpy.quicksum(
+        _rate(emp) * bundle.o[(emp.employee_id, day)]
+        for emp in spec.employees
+        for day in range(1, spec.N + 1))
+
+    outsourcing = coptpy.quicksum(
+        task.effective_price(route) * bundle.z[(task.task_id, route.route_id)]
+        for task in spec.tasks for route in task.routes)
+
+    surcharge = coptpy.quicksum(
+        route.surcharge() * bundle.z[(task.task_id, route.route_id)]
+        for task in spec.tasks for route in task.routes)
+
+    internal = coptpy.quicksum(
+        task.internal_cost_hkd() * (1.0 - coptpy.quicksum(
+            bundle.z[(task.task_id, route.route_id)] for route in task.routes))
+        for task in spec.tasks if task.has_internal_cost())
+
+    return {"overtime": overtime, "outsourcing": outsourcing,
+            "surcharge": surcharge, "internal": internal}
 
 
 def build_model(spec: AdaptedSpec, env: Any = None, name: str = "regufin_schedule") -> ModelBundle:
@@ -214,18 +257,20 @@ def build_model(spec: AdaptedSpec, env: Any = None, name: str = "regufin_schedul
             week_rows += 1
 
     # ---- (G) one budget row over the whole horizon --------------------------------------
-    overtime_cost = coptpy.quicksum(
-        _rate(emp) * bundle.o[(emp.employee_id, day)]
-        for emp in spec.employees
-        for day in range(1, spec.N + 1))
-    outsourcing_cost = coptpy.quicksum(
-        route.package_price_hkd * bundle.z[(task.task_id, route.route_id)]
-        for task in spec.tasks for route in task.routes)
-    model.addConstr(overtime_cost + outsourcing_cost <= spec.budget_hkd, name="G")
+    # D-188 / RF-6A-001: (G) bounds the **full** incremental cost, not the old two terms. A schedule that
+    # adds a surcharge or an internal rate but leaves (G) describing only overtime + list price would let
+    # an over-budget schedule look affordable, which is the one failure this row exists to prevent.
+    terms = _z_terms(spec, bundle)
+    incremental_cost = (terms["overtime"] + terms["outsourcing"]
+                        + terms["surcharge"] + terms["internal"])
+    model.addConstr(incremental_cost <= spec.budget_hkd, name="G")
     bundle.constraint_names.append("G")
+    bundle.z_terms = terms
 
-    # ---- objective: exactly two incremental terms (§6.1) --------------------------------
-    model.setObjective(overtime_cost + outsourcing_cost, COPT.MINIMIZE)
+    # ---- objective: the same four terms as (G), built from the same helper -----------------
+    # One definition, so the row and the objective cannot drift apart. Fixed salaries and statutory filing
+    # fees are still outside Z (§6.2/§6.3): they are constants, not columns.
+    model.setObjective(incremental_cost, COPT.MINIMIZE)
     bundle.apply_mask_counts = {
         "x_columns": len(bundle.x),
         "x_columns_before_masking": len(spec.tasks) * len(spec.employees) * spec.N,
@@ -236,6 +281,45 @@ def build_model(spec: AdaptedSpec, env: Any = None, name: str = "regufin_schedul
         "rows": len(bundle.constraint_names),
     }
     return bundle
+
+
+def _cost_components(spec: AdaptedSpec, chosen_z, overtime) -> Dict[str, Decimal]:
+    """Recompute Z from the **reported schedule**, in `Decimal`, as four separate components.
+
+    One function for the tie-break's Z check and for the final report, so the figure a reader is shown is
+    derived once. `chosen_z` is the set/dict of `(task_id, route_id)` pairs the solver set to 1; `overtime`
+    is its `(employee_id, day) -> hours` map.
+
+    Row (A) guarantees at most one of the two modes per task, so "no chosen route" means in house — and the
+    internal term is then `rate * hours` exactly as the objective's `(1 - sum_r z)` term evaluates there.
+    """
+    chosen: Dict[str, str] = {}
+    for key in chosen_z:
+        chosen[key[0]] = key[1]
+
+    overtime_total = Decimal("0")
+    for (employee_id, _day), hours in overtime.items():
+        overtime_total += _dec(_rate(spec.employee(employee_id))) * hours
+
+    outsourcing_total = Decimal("0")
+    surcharge_total = Decimal("0")
+    internal_total = Decimal("0")
+    for task in spec.tasks:
+        route_id = chosen.get(task.task_id)
+        if route_id is None:
+            internal_total += D(task.internal_cost_hkd())
+            continue
+        route = next(r for r in task.routes if r.route_id == route_id)
+        outsourcing_total += D(task.effective_price(route))
+        surcharge_total += D(route.surcharge())
+
+    return {
+        "overtime_total_hkd": overtime_total,
+        "outsourcing_total_hkd": outsourcing_total,
+        "surcharge_total_hkd": surcharge_total,
+        "internal_processing_total_hkd": internal_total,
+        "objective_total_hkd": (overtime_total + outsourcing_total + surcharge_total + internal_total),
+    }
 
 
 def _parse_log_field(log_path: Optional[str], field: str) -> Optional[str]:
@@ -534,10 +618,9 @@ def _tie_break(spec, bundle, objval, rel_tol, chosen_x, chosen_z, overtime):
     """
     model = bundle.model
     try:
-        z_expr = coptpy.quicksum(_rate(spec.employee(e)) * bundle.o[(e, d)]
-                                 for (e, d) in bundle.o)
-        z_expr += coptpy.quicksum(route.package_price_hkd * bundle.z[(t.task_id, route.route_id)]
-                                  for t in spec.tasks for route in t.routes)
+        terms = _z_terms(spec, bundle)
+        z_expr = (terms["overtime"] + terms["outsourcing"]
+                  + terms["surcharge"] + terms["internal"])
         model.addConstr(z_expr <= objval + max(rel_tol, 1e-6), name="Z_fixed")
         emp_order = {e.employee_id: i for i, e in enumerate(spec.employees)}
         tie = coptpy.quicksum((d * 1000 + emp_order[e]) * var
@@ -559,10 +642,7 @@ def _tie_break(spec, bundle, objval, rel_tol, chosen_x, chosen_z, overtime):
         x2 = {k: int(round(v.x)) for k, v in bundle.x.items() if round(v.x) == 1}
         z2 = {k: int(round(v.x)) for k, v in bundle.z.items() if round(v.x) == 1}
         o2 = {k: (Decimal("0") if v.x <= 1e-9 else D(v.x)) for k, v in bundle.o.items()}
-        cost = sum((_dec(_rate(spec.employee(e))) * o2[(e, d)] for (e, d) in o2),
-                   Decimal("0"))
-        price = {(t.task_id, r.route_id): r.package_price_hkd for t in spec.tasks for r in t.routes}
-        cost += sum((_dec(price[k]) for k in z2), Decimal("0"))
+        cost = _cost_components(spec, z2, o2)["objective_total_hkd"]
         second_status = int(model.status)
         second_obj = float(model.objval) if model.getAttr("HasMipSol") else None
         if abs(float(cost) - objval) <= max(rel_tol, 1e-6) * max(1.0, abs(objval)):
@@ -580,10 +660,9 @@ def _tie_break(spec, bundle, objval, rel_tol, chosen_x, chosen_z, overtime):
 
 
 def _z_objective(spec, bundle):
-    expr = coptpy.quicksum(_rate(spec.employee(e)) * bundle.o[(e, d)] for (e, d) in bundle.o)
-    expr += coptpy.quicksum(route.package_price_hkd * bundle.z[(t.task_id, route.route_id)]
-                            for t in spec.tasks for route in t.routes)
-    return expr
+    """The Z expression, from the one helper that also builds row (G) and the objective."""
+    terms = _z_terms(spec, bundle)
+    return terms["overtime"] + terms["outsourcing"] + terms["surcharge"] + terms["internal"]
 
 
 def _report_schedule(spec: AdaptedSpec, chosen_x, chosen_z, overtime):
@@ -629,6 +708,7 @@ def _report_schedule(spec: AdaptedSpec, chosen_x, chosen_z, overtime):
             common["deadline_buffer_days"] = task.deadline_buffer_days
         if choice["mode"] == "in_house":
             emp = spec.employee(choice["employee_id"])
+            internal_cost = task.internal_cost_hkd()
             record = dict(common)
             record.update({
                 "mode": "in_house",
@@ -637,23 +717,43 @@ def _report_schedule(spec: AdaptedSpec, chosen_x, chosen_z, overtime):
                 "work_date": spec.day_date(choice["day_index"]),
                 "hours": task.hours,
                 "overtime_hours_attributed": float(attributed[task.task_id]),
-                "cost_contribution_hkd": float(attributed[task.task_id] * D(_rate(emp))),
+                # D-188: the four Z components stay separable per task. `cost_contribution_hkd` keeps its
+                # meaning -- this task's contribution to Z -- so it now includes the internal term when the
+                # rate is stated, and every component it is made of is also named on the record.
+                "overtime_cost_hkd": float(attributed[task.task_id] * D(_rate(emp))),
+                "internal_cost_per_hour_hkd": task.internal_cost_per_hour_hkd,
+                "internal_cost_hkd": internal_cost,
+                "internal_cost_activated": task.has_internal_cost(),
+                "surcharge_hkd": 0.0,
+                "surcharge_activated": False,
+                "cost_contribution_hkd": float(attributed[task.task_id] * D(_rate(emp)) + D(internal_cost)),
             })
             schedule.append(record)
         else:
             route = next(r for r in task.routes if r.route_id == choice["route_id"])
+            effective = task.effective_price(route)
+            surcharge = route.surcharge()
             record = dict(common)
             record.update({
                 "mode": "outsourced",
                 "route_id": route.route_id,
                 "provider_id": route.provider_id,
+                # The list price stays on the record as the document's own figure; the price that actually
+                # enters Z is named separately so a reader can see whether an override applied.
                 "package_price_hkd": route.package_price_hkd,
+                "effective_outsourcing_price_hkd": effective,
+                "price_override_applied": task.has_price_override(),
+                "surcharge_hkd": surcharge,
+                "surcharge_activated": route.surcharge_hkd is not None,
+                "internal_cost_hkd": 0.0,
+                "internal_cost_activated": False,
                 "intake_date": route.intake_date,
                 "promised_completion_date": route.promised_completion_date,
                 "day_index": route.done_index,
                 "hours": 0.0,
                 "overtime_hours_attributed": 0.0,
-                "cost_contribution_hkd": route.package_price_hkd,
+                "overtime_cost_hkd": 0.0,
+                "cost_contribution_hkd": float(D(effective) + D(surcharge)),
             })
             schedule.append(record)
 
@@ -664,12 +764,10 @@ def _report_schedule(spec: AdaptedSpec, chosen_x, chosen_z, overtime):
             workload[key] = workload.get(key, Decimal("0")) + D(spec.task(task_id).hours)
 
     utilisation: List[Dict[str, Any]] = []
-    overtime_total = Decimal("0")
     for emp in spec.employees:
         for day in range(1, spec.N + 1):
             w = workload.get((emp.employee_id, day), Decimal("0"))
             o = overtime.get((emp.employee_id, day), Decimal("0"))
-            overtime_total += _dec(_rate(emp)) * o
             utilisation.append({
                 "employee_id": emp.employee_id,
                 "day_index": day,
@@ -684,14 +782,38 @@ def _report_schedule(spec: AdaptedSpec, chosen_x, chosen_z, overtime):
                 "overtime_cost_hkd": float(_dec(_rate(emp)) * o),
             })
 
-    outsourcing_total = sum((_dec(r.package_price_hkd) for t in spec.tasks for r in t.routes
-                             if (t.task_id, r.route_id) in chosen_z), Decimal("0"))
-    recomputed = {
-        "overtime_total_hkd": _money(overtime_total),
-        "outsourcing_total_hkd": _money(outsourcing_total),
-        "objective_total_hkd": _money(overtime_total + outsourcing_total),
-    }
+    components = _cost_components(spec, chosen_z, overtime)
+    recomputed = {name: _money(value) for name, value in components.items()}
     return schedule, utilisation, recomputed
+
+
+def _activated(spec: AdaptedSpec) -> Dict[str, bool]:
+    """Which of the four Z terms this instance can make non-zero, read from the document's own facts.
+
+    `False` means "this instance has no such column or no such leaf", not "the term happened to be 0 in the
+    schedule": a surcharge of 0.00 that the document states is `activated: true` with a zero contribution,
+    and an absent surcharge leaf is `activated: false`. Keeping the two apart is the point — one is a fact
+    about the document, the other would be a fact about one particular optimum.
+    """
+    return {
+        "overtime": any(emp.cap_ot > 0 for emp in spec.employees),
+        "outsourcing": any(task.routes for task in spec.tasks),
+        "outsourcing_surcharge": any(route.surcharge_hkd is not None
+                                     for task in spec.tasks for route in task.routes),
+        "internal_processing": any(task.internal_cost_per_hour_hkd is not None for task in spec.tasks),
+    }
+
+
+def _declared_leaves(spec: AdaptedSpec) -> Dict[str, int]:
+    """How many of the optional cost leaves the document actually states (0 = every extension is off)."""
+    return {
+        "routes_with_surcharge": sum(1 for task in spec.tasks for route in task.routes
+                                    if route.surcharge_hkd is not None),
+        "tasks_with_internal_cost_rate": sum(1 for task in spec.tasks
+                                             if task.internal_cost_per_hour_hkd is not None),
+        "tasks_with_price_override": sum(1 for task in spec.tasks
+                                        if task.price_override_hkd is not None),
+    }
 
 
 def _cost_report(spec: AdaptedSpec, recomputed: Optional[Dict[str, Any]], note: Optional[str]):
@@ -717,8 +839,24 @@ def _cost_report(spec: AdaptedSpec, recomputed: Optional[Dict[str, Any]], note: 
             "objective_total_hkd": (recomputed or {}).get("objective_total_hkd"),
             "overtime_total_hkd": (recomputed or {}).get("overtime_total_hkd"),
             "outsourcing_total_hkd": (recomputed or {}).get("outsourcing_total_hkd"),
-            "definition": "Z = overtime cost + approved outsourcing cost; exactly two terms "
-                          "(MODEL_NOTE §6.1)",
+            "surcharge_total_hkd": (recomputed or {}).get("surcharge_total_hkd"),
+            "internal_processing_total_hkd": (recomputed or {}).get("internal_processing_total_hkd"),
+            "components_activated": _activated(spec),
+            "declared_leaves": _declared_leaves(spec),
+            "definition": "Z = overtime cost + outsourcing cost at the effective price + outsourcing "
+                          "surcharge + variable internal processing cost. Four terms (D-188, RF-6A-001): "
+                          "the outsourcing term is `routes[].package_price_hkd`, replaced by "
+                          "`tasks[].outsourcing.price_override_hkd` when that is stated (replaced, never "
+                          "added); the surcharge is charged only for the selected route; the internal term "
+                          "is `internal_cost_per_hour_hkd x duration_hours` and is charged only when the "
+                          "task is done in house. Fixed salaries and statutory filing fees stay outside Z "
+                          "and are reported separately below (MODEL_NOTE §6.1-§6.3)",
+            "absent_field_semantics": "An absent optional leaf is the extension switched off at exactly "
+                                      "0.00 HKD. That is declared behaviour of D-188, not a default filled "
+                                      "in by this layer: the document states no value, so no value is "
+                                      "charged, and no `_sources` pointer is required for a leaf that does "
+                                      "not exist. A leaf that IS stated must be well formed, in range, "
+                                      "2 dp and cited (M-BLK-12 / M-BLK-16).",
         },
         "budget_hkd": spec.budget_hkd,
         "residual_budget_hkd": (

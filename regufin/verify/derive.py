@@ -168,6 +168,12 @@ class Route(object):
             raise InputError(where + ".route_id is missing")
         self.provider = record.get("provider_id")
         self.price = decimal_of(record.get("package_price_hkd"), where + ".package_price_hkd")
+        # D-188: optional per-selection surcharge. Absent is the leaf switched off at exactly 0 — a declared
+        # behaviour, not a figure supplied here; the recomputation therefore adds it only when it exists.
+        surcharge = record.get("surcharge_hkd")
+        self.surcharge: Decimal = (
+            Decimal(0) if surcharge is None else decimal_of(surcharge, where + ".surcharge_hkd")
+        )
         self.intake = parse_date(record.get("intake_date"), where + ".intake_date")
         self.completion = parse_date(
             record.get("promised_completion_date"), where + ".promised_completion_date"
@@ -209,6 +215,16 @@ class Task(object):
             )
         outsourcing = record.get("outsourcing")
         self.outsourcing_permitted = bool((outsourcing or {}).get("permitted"))
+        # D-188 optional cost leaves. Both stay `None` when the document does not state them, so "absent"
+        # and "declared 0.00" remain distinguishable; the zero is applied at the point of use, not here.
+        rate = record.get("internal_cost_per_hour_hkd")
+        self.internal_rate: Optional[Decimal] = (
+            None if rate is None else decimal_of(rate, where + ".internal_cost_per_hour_hkd")
+        )
+        override = (outsourcing or {}).get("price_override_hkd")
+        self.price_override: Optional[Decimal] = (
+            None if override is None else decimal_of(override, where + ".outsourcing.price_override_hkd")
+        )
         self.routes: Dict[str, Route] = {}
         for position_r, entry in enumerate((outsourcing or {}).get("routes") or []):
             route = Route(entry, "%s.outsourcing.routes[%d]" % (where, position_r))
@@ -228,6 +244,16 @@ class Task(object):
 
     def route(self, route_id: str) -> Optional[Route]:
         return self.routes.get(route_id)
+
+    def effective_price(self, route: Route) -> Decimal:
+        """D-188: a stated `price_override_hkd` **replaces** the route's list price; it is never additive."""
+        return route.price if self.price_override is None else self.price_override
+
+    def internal_cost(self) -> Decimal:
+        """`rate * duration_hours` when the rate is declared; 0 when the leaf is absent (declared behaviour)."""
+        if self.internal_rate is None:
+            return Decimal(0)
+        return self.internal_rate * self.hours
 
 
 def _backward_working_day(calendar: Calendar, day: date) -> date:

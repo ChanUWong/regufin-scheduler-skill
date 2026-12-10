@@ -41,7 +41,15 @@ COST_FIELDS = (
 # `cost_report.incremental_scheduling_cost`, whose total field is `objective_total_hkd` (defined there as
 # "Z = overtime cost + approved outsourcing cost; exactly two terms"). It is a *claimed* total, so it is
 # reconciled against the recomputation like the other two terms -- it is never used as one.
-INCREMENTAL_COST_FIELDS = ("objective_total_hkd", "overtime_total_hkd", "outsourcing_total_hkd")
+INCREMENTAL_COST_FIELDS = (
+    "objective_total_hkd",
+    "overtime_total_hkd",
+    "outsourcing_total_hkd",
+    # D-188: the two extension terms. Read when a record states them, so a claimed figure is reconciled
+    # against the recomputation instead of being ignored; absent in every two-term record.
+    "surcharge_total_hkd",
+    "internal_processing_total_hkd",
+)
 
 STATUS_CODES = (
     "OPTIMAL_PROVEN",

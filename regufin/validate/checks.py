@@ -25,6 +25,7 @@ import hashlib
 import json
 import math
 import re
+from decimal import Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import provenance as prov
@@ -113,6 +114,17 @@ def _num(value: Any) -> Optional[float]:
     return float(value)
 
 
+def _two_dp(value: float) -> bool:
+    """True when the **written** number has at most two decimal places.
+
+    Money leaves are 2 dp (§4/§5). `Decimal(str(value))` reads the digits the author wrote (`str(700.0)`
+    is `"700.0"`), so `700.005` is refused while `700.0` and `700` pass. Comparing `round(v, 2) == v`
+    instead would accept `0.1 + 0.2 == 0.30000000000000004` by luck of binary representation.
+    """
+    exponent = Decimal(str(value)).as_tuple().exponent
+    return isinstance(exponent, int) and exponent >= -2
+
+
 def _dicts(value: Any) -> List[Dict[str, Any]]:
     """The object elements of a list-valued field, or nothing (a wrong-typed field is reported elsewhere)."""
     if not isinstance(value, list):
@@ -135,8 +147,8 @@ _TOP_KEYS = frozenset((
 ))
 _WINDOW_KEYS = frozenset(("start_date", "end_date"))
 #: RF-4A-030: the week boundary is an INPUT. `week_partition` is an explicit date -> week_id map so that no
-#: code path may infer ISO weeks, a Monday start or a 7-day slide (the week contract lives in the
-#: upstream project's decision record, not in this skill). Absent means "no partition declared", which is
+#: code path may infer ISO weeks, a Monday start or a 7-day slide; see the RF-4A-030 week-contract note.
+#: Absent means "no partition declared", which is
 #: only legal while no per-person weekly overtime cap is declared.
 _CALENDAR_KEYS = frozenset(("working_weekdays", "non_working_dates", "week_partition"))
 _WEEK_ENTRY_KEYS = frozenset(("date", "week_id"))
@@ -149,11 +161,19 @@ _EMPLOYEE_KEYS = frozenset((
 _TASK_KEYS = frozenset((
     "task_id", "client_id", "duration_hours", "statutory_deadline_date", "deadline_buffer_days",
     "deadline_date", "ready_date", "documents", "outsourcing", "statutory_filing_fee_hkd",
+    # D-188 / RF-6A-001: optional; absent means the internal-processing term is off at exactly 0.
+    "internal_cost_per_hour_hkd",
 ))
 _DOCUMENT_KEYS = frozenset(("doc_id", "ready_date"))
-_OUTSOURCING_KEYS = frozenset(("permitted", "routes"))
+_OUTSOURCING_KEYS = frozenset((
+    "permitted", "routes",
+    # D-188 / RF-6A-001: optional; replaces routes[].package_price_hkd for the selected route.
+    "price_override_hkd",
+))
 _ROUTE_KEYS = frozenset((
     "route_id", "provider_id", "package_price_hkd", "intake_date", "promised_completion_date", "permitted",
+    # D-188 / RF-6A-001: optional; charged only when this route is the selected one.
+    "surcharge_hkd",
 ))
 
 
@@ -402,13 +422,15 @@ class Validator:
                          "empty name behind it is refused the same way"
                          % (confirmed_by,))
             elif kind == "human" and name.lower() in CONFIRMATION_AGENT_IDENTITIES:
-                # KNOWN RESIDUAL -- DELIBERATELY NOT CLOSED HERE, and NOT part of this skill. This branch decides
-                # the document-layer identity by subtracting a closed deny list, so `human:<any unlisted name>`
-                # passes this layer. The authoritative control in the upstream project is a record-level
-                # confirmation gate that verifies a signed record against a confirmer roster; that gate is not
-                # vendored here, so **this skill has no confirmation gate at all** and a document carrying
-                # `status: confirmed` proves only that the field was written. What this layer must NOT be read
-                # as: "the identity was checked".
+                # KNOWN RESIDUAL (F-13, RF-4A-040) -- DELIBERATELY NOT CLOSED HERE. This branch still decides the
+                # document-layer identity by subtracting a closed deny list, so `human:<any unlisted name>` passes
+                # this layer. It is left as it is on purpose: closing it means a confirmer roster parameter threaded
+                # through `validate()`, plus re-stamping every frozen fixture that carries `confirmed_by`
+                # (`data/cases/**`, `evidence/**`). The authoritative control is the record-level gate
+                # upstream, which is now positive: an unregistered identity, or one whose
+                # token does not verify, cannot confirm anything -- so this layer's acceptance is not sufficient for
+                # a specification to be solved. What this layer must NOT be read as: "the identity was checked".
+                # Recorded as an open residual in the RF-4A-040 review.
                 self.add("BLK-01", S1, "/confirmed_by",
                          "confirmed_by %r tags the agent identity %r as a person; an agent identity is never "
                          "a human decision" % (confirmed_by, name))
@@ -566,7 +588,7 @@ class Validator:
     def _week_partition(self) -> None:
         """RF-4A-030: read the declared week boundary; never infer one.
 
-        Contract: the upstream project's week-partition contract, §1-§2. Four structural tests
+        Contract: the RF-4A-030 week-contract note §1-§2. Four structural tests
         (V1 coverage, V2 one id per date, V3 inside the window, V4 every id binds a working day) and one
         dependency test (V5, raised in `_employees`). The only thing computed here is *which day indices
         belong to a declared `week_id`* -- the grouping itself is copied from the document. No
@@ -916,6 +938,23 @@ class Validator:
                 elif price <= 0:
                     self.add("BLK-11", S1, rbase + "/package_price_hkd",
                              "package_price_hkd %r is not strictly positive" % (price,))
+                # D-188 / RF-6A-001: `surcharge_hkd` is optional. Absent is off at exactly 0 — declared
+                # behaviour, not an inference from silence. Present must be a finite, >= 0, 2 dp number;
+                # a negative or imprecise one is refused here rather than rounded or ignored.
+                if "surcharge_hkd" in route:
+                    surcharge = _num(route.get("surcharge_hkd"))
+                    if surcharge is None:
+                        self.add("M-BLK-17", S1, rbase + "/surcharge_hkd",
+                                 "surcharge_hkd is present but is not a finite JSON number; an optional "
+                                 "leaf that is stated must be a value, not a placeholder")
+                    elif surcharge < 0:
+                        self.add("M-BLK-17", S1, rbase + "/surcharge_hkd",
+                                 "surcharge_hkd %r is negative; a negative surcharge pays the schedule for "
+                                 "selecting this route, which is the easier direction for Z" % (surcharge,))
+                    elif not _two_dp(surcharge):
+                        self.add("M-BLK-17", S1, rbase + "/surcharge_hkd",
+                                 "surcharge_hkd %r is not stated to 2 decimal places; every money leaf is "
+                                 "2 dp so the contribution can be re-added by hand" % (surcharge,))
                 intake = parse_iso_date(route.get("intake_date"))
                 promised = parse_iso_date(route.get("promised_completion_date"))
                 if intake is None or promised is None:
@@ -1014,6 +1053,9 @@ class Validator:
         dl = self._resolve_deadline(i, task, base)
         self._statutory_source(i, task, base)
         self._buffer_source(i, task, base)
+        # D-188 / RF-6A-001: the three optional cost extensions, present-only. Absent leaves are not
+        # defects and not missing data; a present one must be well formed and carry its own pointer.
+        self._cost_extensions(i, task, base)
 
         if ready is not None and dl is not None and dl.day is not None:
             if ready > dl.day:
@@ -1297,7 +1339,7 @@ class Validator:
                                            % (promised.isoformat(), dl.day.isoformat())})
                 continue
             if emit:
-                self._route_value_sources(i, tid, j, rid, rbase)
+                self._route_value_sources(i, tid, j, rid, rbase, route)
             admitted.append(rid)
         if emit:
             self.ctx.route_sets[i] = admitted
@@ -1306,9 +1348,16 @@ class Validator:
         return admitted
 
     def _route_value_sources(
-        self, i: int, tid: Optional[str], j: int, rid: Optional[str], rbase: str
+        self, i: int, tid: Optional[str], j: int, rid: Optional[str], rbase: str,
+        route: Optional[Dict[str, Any]] = None,
     ) -> None:
-        for leaf in ("package_price_hkd", "intake_date", "promised_completion_date"):
+        #: D-188: `surcharge_hkd` joins the leaf set **only when it is stated** — an absent optional leaf
+        #: is the extension off at 0 and needs no citation, while a present one enters Z and must be
+        #: marked. The three route facts are mandatory, so they are always checked.
+        leaves = ["package_price_hkd", "intake_date", "promised_completion_date"]
+        if isinstance(route, dict) and "surcharge_hkd" in route:
+            leaves.append("surcharge_hkd")
+        for leaf in leaves:
             ptrs = prov.array_leaf(["tasks"], i,
                                    ["outsourcing", "routes", j, leaf], tid)
             if rid is not None:
@@ -1319,6 +1368,77 @@ class Validator:
                          "%s has no _sources pointer at this exact leaf: it sets the "
                          "outsourcing half of Z and would enter the objective unmarked "
                          "(D-12)" % leaf)
+
+    def _cost_extensions(self, i: int, task: Dict[str, Any], base: str) -> None:
+        """D-188 / RF-6A-001: the optional cost leaves that are stated at the task level.
+
+        Three declared facts, one rule:
+          * an **absent** optional leaf is the extension switched off at exactly 0 — declared behaviour,
+            never an inference from silence, and never reported as missing data;
+          * a **present** leaf must be a finite number in range and 2 dp. A malformed one is refused
+            (`M-BLK-17`), never coerced, rounded or dropped; the withdrawn budget-provenance id is not
+            reused for it (D-025/D-048);
+          * a present leaf feeds the incremental cost Z, so it needs its own `_sources` pointer at that
+            exact leaf (`M-BLK-12`, D-12) — an unmarked number must not enter the objective.
+
+        `price_override_hkd` additionally contradicts `outsourcing.permitted = false`: a price for an
+        option that is not approved cannot be modelled, and the two facts are refused together rather
+        than one silently winning.
+        """
+        tid = task.get("task_id")
+
+        if "internal_cost_per_hour_hkd" in task:
+            path = base + "/internal_cost_per_hour_hkd"
+            rate = _num(task.get("internal_cost_per_hour_hkd"))
+            if rate is None:
+                self.add("M-BLK-17", S1, path,
+                         "internal_cost_per_hour_hkd is present but is not a finite JSON number")
+            elif rate < 0:
+                self.add("M-BLK-17", S1, path,
+                         "internal_cost_per_hour_hkd %r is negative; a negative rate pays for internal work "
+                         "and would pull tasks in-house for the wrong reason" % (rate,))
+            elif not _two_dp(rate):
+                self.add("M-BLK-17", S1, path,
+                         "internal_cost_per_hour_hkd %r is not stated to 2 decimal places; every money leaf "
+                         "is 2 dp so rate x hours is re-addable by hand" % (rate,))
+            else:
+                self._extension_source("internal_cost_per_hour_hkd",
+                                       ["internal_cost_per_hour_hkd"], i, tid, path)
+
+        outsourcing = task.get("outsourcing")
+        if isinstance(outsourcing, dict) and "price_override_hkd" in outsourcing:
+            path = base + "/outsourcing/price_override_hkd"
+            override = _num(outsourcing.get("price_override_hkd"))
+            if override is None:
+                self.add("M-BLK-17", S1, path,
+                         "price_override_hkd is present but is not a finite JSON number")
+            elif override <= 0:
+                self.add("M-BLK-17", S1, path,
+                         "price_override_hkd %r is not strictly positive; a free (or negative) outsourcing "
+                         "price pays the schedule for outsourcing" % (override,))
+            elif not _two_dp(override):
+                self.add("M-BLK-17", S1, path,
+                         "price_override_hkd %r is not stated to 2 decimal places; every money leaf is 2 dp "
+                         "so the figure can be re-added by hand" % (override,))
+            else:
+                if outsourcing.get("permitted") is not True:
+                    self.add("M-BLK-17", S1, path,
+                             "price_override_hkd is stated while outsourcing.permitted is %r: a price for "
+                             "an option that is not approved cannot be modelled, and the two facts "
+                             "contradict each other" % (outsourcing.get("permitted"),),
+                             also=("BLK-11",))
+                self._extension_source("price_override_hkd",
+                                       ["outsourcing", "price_override_hkd"], i, tid, path)
+
+    def _extension_source(
+        self, leaf: str, segments: List[Any], i: int, tid: Optional[str], path: str
+    ) -> None:
+        """`M-BLK-12` for one present optional cost leaf: no pointer at this exact leaf is a BLOCK."""
+        ptrs = prov.array_leaf(["tasks"], i, segments, tid)
+        if prov.lookup(self.ctx.sources, ptrs) is None:
+            self.add("M-BLK-12", S3, path,
+                     "%s has no _sources pointer at this exact leaf: it is a stated value that feeds the "
+                     "incremental cost Z, so it cannot enter the objective unmarked (D-12)" % leaf)
 
     def _permissions(
         self,

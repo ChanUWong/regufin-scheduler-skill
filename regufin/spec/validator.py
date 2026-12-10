@@ -6,11 +6,11 @@ specification is acceptable and, if it is, returns a digest a later confirmation
 here and not inside the generator.
 
 **What it deliberately is not.**
-  * It imports nothing that can reach a provider: no LLM client, no agent runtime, no HTTP client, no
-    SDK. A test in the upstream project imports this module with the LLM layer made unimportable.
+  * It imports nothing that can reach a provider: no LLM client, no runtime layer, no HTTP client, no
+    SDK. It is importable with every provider-facing module absent, which is how this package is tested.
   * It never reads the clock, the environment, a file, a random source or a global. `import os` does not
     appear; `datetime.now` does not appear. Same document in ⇒ same verdict and same digest out, always.
-  * It is not the Phase 2C input validator. `src/regufin/validate/` answers "may this confirmed input be
+  * It is not the input validator. `regufin/validate/` answers "may this confirmed input be
     scheduled?" and owns day indices, the calendar and `_sources` coverage in depth. This module answers the
     narrower Phase 3B question "is this candidate specification well-formed and non-relaxing?" — it does not
     derive day indices, build `R*_j`, run a calendar or touch COPT.
@@ -134,9 +134,9 @@ _TOP = {
     "spec_version": ("string", True),
     "schema_version": ("string", True),
     "status": ("string", True),
-    # Range `draft | confirmed`. A candidate document is pre-confirmation, so the only value it can
-    # legally carry in the upstream generator is `draft`; the enum itself is not enforced here (the
-    # unimplemented range checks are listed in the upstream project's notes, not in this skill).
+    # R in `INPUT_SCHEMA.md` §2 with the range `draft | confirmed`. A 3B candidate is pre-confirmation, so the
+    # only value it can legally carry is `draft`; the enum itself is not enforced here (see the unimplemented
+    # range checks listed in the RF-7-002 notes).
     "content_hash": ("string", False),
     "confirmed_at": ("string", False),
     "confirmed_by": ("string", False),
@@ -182,9 +182,20 @@ _TASK = {
     "documents": ("array", False),
     "outsourcing": ("object", True),
     "statutory_filing_fee_hkd": ("number", False),
+    # D-188 / RF-6A-001: optional, backward-compatible extension. **Absent means the term is off at
+    # exactly 0** -- that is declared behaviour (the absent key is not a missing mandatory financial
+    # fact), not an inference from silence. A *present* value must still be well formed; see
+    # `_value_range_pass`.
+    "internal_cost_per_hour_hkd": ("number", False),
 }
 _DOCUMENT = {"doc_id": ("string", True), "ready_date": ("date", True)}
-_OUTSOURCING = {"permitted": ("bool", True), "routes": ("array", True)}
+_OUTSOURCING = {
+    "permitted": ("bool", True),
+    "routes": ("array", True),
+    # D-188 / RF-6A-001: replaces `routes[].package_price_hkd` for the selected route of this task.
+    # Optional; absent => the route price is used, exactly as before.
+    "price_override_hkd": ("number", False),
+}
 _ROUTE = {
     "route_id": ("string", True),
     "provider_id": ("string", True),
@@ -192,6 +203,8 @@ _ROUTE = {
     "intake_date": ("date", True),
     "promised_completion_date": ("date", True),
     "permitted": ("bool", True),
+    # D-188 / RF-6A-001: optional add-on, charged only when this route is the selected one.
+    "surcharge_hkd": ("number", False),
 }
 _SOURCE = {
     "kind": ("string", True),
@@ -223,6 +236,29 @@ def _is_finite_number(value: Any) -> bool:
     has none (`D-045`).
     """
     return _is_number(value) and math.isfinite(value)
+
+
+def _is_two_dp(value: Any) -> bool:
+    """True when a finite JSON number is written with at most two decimal places.
+
+    Money leaves in this schema are 2 dp (§4/§5, e.g. `package_price_hkd` "> 0, 2 dp").
+
+    **Why not `decimal`.** This module imports exactly six standard-library pieces and
+    `tests/spec/test_purity.py::SourcePurityTest` pins that set, so `Decimal` is not available here.
+    The arithmetic replacement is scale-and-round: multiply by 100, and require the result to be an
+    integer within a tolerance far smaller than the smallest unit of money (half a cent is 0.5 in the
+    scaled domain; the tolerance is 1e-6). `12.345` scales to 1234.4999999999998, whose distance from
+    the nearest integer is 0.5, so it is refused; `12.34` scales to 1233.9999999999998, distance
+    2e-13, so it is accepted. This is a *tolerance*, not a rounding of the author's figure: no value
+    is ever changed, only accepted or refused.
+
+    Non-finite and non-numeric values have no scaled integer to test and are refused here; their type
+    and range checks report them separately.
+    """
+    if not _is_finite_number(value):
+        return False
+    scaled = float(value) * 100.0
+    return abs(scaled - round(scaled)) <= 1e-6
 
 
 def _is_date(value: Any) -> bool:
@@ -551,6 +587,19 @@ def _value_range_pass(document: Dict[str, Any], out: _Collector) -> None:
             ease(_join(base, "duration_hours"), "BLK-07",
                  "duration_hours is %r; a package that takes no time deletes its own workload, which is the "
                  "easier direction for A" % (duration,))
+        # D-188 / RF-6A-001: `internal_cost_per_hour_hkd` is optional; absent = off at exactly 0 (declared,
+        # not inferred). Present must be 0 <= v at 2 dp. A negative rate would make internal processing
+        # profitable and pull work in-house for the wrong reason.
+        internal_rate = task.get("internal_cost_per_hour_hkd")
+        if _is_finite_number(internal_rate):
+            if internal_rate < 0:
+                ease(_join(base, "internal_cost_per_hour_hkd"), "M-BLK-17",
+                     "internal_cost_per_hour_hkd is %r; a negative rate pays for internal work, the easier "
+                     "direction for the objective" % (internal_rate,))
+            elif not _is_two_dp(internal_rate):
+                bad(_join(base, "internal_cost_per_hour_hkd"), "M-BLK-17",
+                    "internal_cost_per_hour_hkd %r is not stated to 2 decimal places; every money leaf is "
+                    "2 dp so rate x hours is re-addable by hand" % (internal_rate,))
         buffer_days = task.get("deadline_buffer_days")
         if _is_int(buffer_days) and not 0 <= buffer_days <= 365:
             bad(_join(base, "deadline_buffer_days"), "M-BLK-10",
@@ -567,11 +616,41 @@ def _value_range_pass(document: Dict[str, Any], out: _Collector) -> None:
                     ease(_join(rbase, "package_price_hkd"), "BLK-11",
                          "package_price_hkd is %r; a free (or negative) package puts a term in Z that pays "
                          "the schedule for outsourcing" % (price,))
+                # D-188 / RF-6A-001: `surcharge_hkd` is optional and enters Z only when this route is the
+                # selected one. Absent is off at exactly 0 — declared behaviour, not an inference from
+                # silence. Present must be a 0 <= v, 2 dp number: a negative surcharge would pay the
+                # schedule for selecting the route (the easing direction), and an inexact figure could not
+                # be re-added by hand from the document.
+                surcharge = route.get("surcharge_hkd")
+                if _is_finite_number(surcharge):
+                    if surcharge < 0:
+                        ease(_join(rbase, "surcharge_hkd"), "BLK-11, M-BLK-17",
+                             "surcharge_hkd is %r; a negative surcharge pays the schedule for selecting this "
+                             "route, the easier direction for the objective" % (surcharge,))
+                    elif not _is_two_dp(surcharge):
+                        bad(_join(rbase, "surcharge_hkd"), "M-BLK-17",
+                            "surcharge_hkd %r is not stated to 2 decimal places; every money leaf is 2 dp "
+                            "so the figure can be re-added by hand" % (surcharge,))
                 intake, promised = route.get("intake_date"), route.get("promised_completion_date")
                 if _is_date(intake) and _is_date(promised):
                     if date.fromisoformat(promised) < date.fromisoformat(intake):
                         bad(_join(rbase, "promised_completion_date"), "BLK-11",
                             "promised_completion_date %s precedes intake_date %s" % (promised, intake))
+
+            # D-188 / RF-6A-001: `price_override_hkd` REPLACES `routes[].package_price_hkd` for whichever
+            # route of this task is selected; it is never added on top of a route price. Optional; absent =
+            # the route price is used, exactly as before. Must be strictly positive (a zero override makes
+            # outsourcing free, the easing direction) and 2 dp.
+            override = outsourcing.get("price_override_hkd")
+            if _is_finite_number(override):
+                if override <= 0:
+                    ease(_join(_join(base, "outsourcing"), "price_override_hkd"), "BLK-11, M-BLK-17",
+                         "price_override_hkd is %r; a free (or negative) outsourcing price pays the schedule "
+                         "for outsourcing, the easier direction for the objective" % (override,))
+                elif not _is_two_dp(override):
+                    bad(_join(_join(base, "outsourcing"), "price_override_hkd"), "M-BLK-17",
+                        "price_override_hkd %r is not stated to 2 decimal places; every money leaf is 2 dp "
+                        "so the figure can be re-added by hand" % (override,))
 
     employees = document.get("employees") if isinstance(document.get("employees"), list) else []
     for index, employee in enumerate(employees):
