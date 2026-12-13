@@ -17,6 +17,11 @@ returns for local private companies with share capital) and
 It is packaging work, not a new product: the mathematical and financial definitions are the upstream
 project's, unmodified (see `ATTRIBUTION.md`).
 
+## Built on openJiuwen
+
+Developed and executed with **WorkSwarm / JiuwenSwarm**, the multi-agent platform used in the
+course: https://github.com/openJiuwen-ai
+
 ## Quickstart
 
 ```bash
@@ -72,6 +77,8 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 | `regufin/` | vendored non-LLM core: `spec/`, `validate/`, `verify/`, `model/`, `baseline/` |
 | `scripts/` | four entry points (validate, solve, verify, summarise) |
 | `examples/case-01/` | a runnable synthetic case with its expected output |
+| `examples/case-02/` | three days, three employees, a forced outsourced package and a budget that binds |
 | `examples/case-03/` | the four cost terms on one hand-checkable day (`Z = 980.00`) |
+| `examples/case-04/` | a 3-day, 2-employee case whose optimum is `Z = 220.00` |
 | `tests/` | 43 offline tests (validation, optional cost leaves, checker mutations, cost separation, portability) |
 | `docs/` | input schema, limitations, COPT setup |
