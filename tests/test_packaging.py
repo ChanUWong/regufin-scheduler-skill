@@ -98,7 +98,7 @@ class AnyWorkingDirectory(unittest.TestCase):
         with tempfile.TemporaryDirectory() as elsewhere:
             completed = subprocess.run(
                 [sys.executable, os.path.join(SKILL_ROOT, "scripts", "validate_input.py"),
-                 os.path.join(SKILL_ROOT, "examples", "case-01", "spec.json")],
+                 os.path.join(SKILL_ROOT, "examples", "case-A", "spec.json")],
                 cwd=elsewhere, capture_output=True, text=True,
             )
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
@@ -108,8 +108,8 @@ class AnyWorkingDirectory(unittest.TestCase):
         with tempfile.TemporaryDirectory() as elsewhere:
             completed = subprocess.run(
                 [sys.executable, os.path.join(SKILL_ROOT, "scripts", "verify_result.py"),
-                 os.path.join(SKILL_ROOT, "examples", "case-01", "spec.json"),
-                 os.path.join(SKILL_ROOT, "examples", "case-01", "expected", "result.json")],
+                 os.path.join(SKILL_ROOT, "examples", "case-A", "spec.json"),
+                 os.path.join(SKILL_ROOT, "examples", "case-A", "expected", "result.json")],
                 cwd=elsewhere, capture_output=True, text=True,
             )
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)

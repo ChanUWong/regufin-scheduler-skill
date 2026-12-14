@@ -47,20 +47,32 @@ and a licence from Cardinal Operations and install the wheel into the interprete
 From the skill root (any working directory works — all paths resolve relative to the skill):
 
     # 1. validate the input; refusals name the field path and the rule
-    python3 scripts/validate_input.py examples/case-01/spec.json
+    python3 scripts/validate_input.py examples/case-A/spec.json
 
     # 2. solve (needs COPT + a licence)
-    python3 scripts/solve.py examples/case-01/spec.json --threads 1 --time-limit 60 --out result.json
+    python3 scripts/solve.py examples/case-A/spec.json --threads 1 --time-limit 60 --out result.json
 
     # 3. verify the result independently: PASS / FAIL / UNCHECKED
-    python3 scripts/verify_result.py examples/case-01/spec.json result.json
+    python3 scripts/verify_result.py examples/case-A/spec.json result.json
 
     # 4. three-line cost summary (Z / committed salaries / fixed statutory fees)
     python3 scripts/summarise.py result.json
     python3 scripts/summarise.py result.json --markdown
 
-Expected output for the shipped example is in `examples/case-01/expected/`:
+Expected output for the walkthrough is in `examples/case-A/expected/`:
 `result.json`, `summary.md`, and `run.out` (the four commands captured verbatim, with exit codes).
+
+Four cases ship, and they are the four cases the ReguFin-Agent final report evaluates:
+
+| case | demonstrates | measured |
+|---|---|---|
+| `examples/case-A/` | basic financial/scheduling correctness under overtime | `Z = 400.00`, `PASS` 12/12 |
+| `examples/case-B/` | limited regular capacity, different overtime rates | `Z = 400.00`, `PASS` 12/12 |
+| `examples/case-C/` | two packages competing for one employee (global vs sequential) | `Z = 500.00`, `PASS` 12/12 |
+| `examples/case-D/` | zero approved incremental budget → infeasibility | exit 3 `INFEASIBLE_PROVEN`, no schedule, checker `UNCHECKED` |
+
+`case-D` is a negative control, not a failure: there is no schedule to verify, so 11 checks do not run and
+no `PASS` is claimed. Read `examples/case-D/README.md` before quoting anything from it.
 
 ## Read the exit codes, not the prose
 
@@ -82,8 +94,8 @@ independent figure is the one the checker recomputes.
 
 ## Specification input
 
-Required fields, ranges and the field-by-field contract: `docs/INPUT_SCHEMA.md`. A minimal document is
-`examples/case-01/spec.json`. Two things bite:
+Required fields, ranges and the field-by-field contract: `docs/INPUT_SCHEMA.md`. The walkthrough document
+is `examples/case-A/spec.json`. Two things bite:
 
 * `status` must be `"confirmed"`, and a confirmed document must carry a 64-hex `content_hash`,
   a `confirmed_at` and a tagged `confirmed_by` (`human:<name>` or `test-only:<label>`). **This skill has
@@ -98,7 +110,7 @@ Required fields, ranges and the field-by-field contract: `docs/INPUT_SCHEMA.md`.
     SKILL.md README.md LICENSE ATTRIBUTION.md requirements.txt .gitignore
     scripts/    validate_input.py  solve.py  verify_result.py  summarise.py
     regufin/    vendored core: spec/ validate/ verify/ model/ baseline/   (no LLM, no runtime)
-    examples/case-01/   spec.json  README.md  expected/{result.json,summary.md,run.out}
+    examples/   case-A/ case-B/ case-C/ case-D/   (each: spec.json README.md expected/{result.json,summary.md,run.out})
     tests/      offline tests: validation, checker mutations, cost separation, packaging
     docs/       INPUT_SCHEMA.md  LIMITATIONS.md  COPT_SETUP.md
 

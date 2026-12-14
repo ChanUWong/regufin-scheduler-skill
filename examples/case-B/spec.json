@@ -1,0 +1,93 @@
+{
+  "spec_version": "spec-0001",
+  "schema_version": "0.1.0",
+  "status": "confirmed",
+  "currency": "HKD",
+  "hours_unit": "decimal_hours",
+  "planning_window": {
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-01"
+  },
+  "calendar": {
+    "working_weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "non_working_dates": []
+  },
+  "budget": {
+    "approved_amount_hkd": 1500.0
+  },
+  "employees": [
+    {
+      "employee_id": "E1",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 4.0,
+      "overtime_rate_hkd_per_hour": 100.0,
+      "eligible_task_ids": [
+        "TA",
+        "TB",
+        "TC"
+      ],
+      "authorised": true,
+      "unavailable_dates": [],
+      "salary_hkd_per_period": 20000.0
+    },
+    {
+      "employee_id": "E2",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 1.0,
+      "overtime_rate_hkd_per_hour": 400.0,
+      "eligible_task_ids": [
+        "TA",
+        "TB",
+        "TC"
+      ],
+      "authorised": true,
+      "unavailable_dates": [],
+      "salary_hkd_per_period": 30000.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "TA",
+      "client_id": "C1",
+      "duration_hours": 8.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    },
+    {
+      "task_id": "TB",
+      "client_id": "C2",
+      "duration_hours": 8.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    },
+    {
+      "task_id": "TC",
+      "client_id": "C3",
+      "duration_hours": 4.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    }
+  ],
+  "_sources": {},
+  "confirmed_by": "test-only:phase4-B",
+  "confirmed_at": "2026-12-05T19:30:00+08:00",
+  "content_hash": "2a0064bcfa661d3a0c143a60ae148d0035ca05017e3e5438893fde36ec089f42"
+}

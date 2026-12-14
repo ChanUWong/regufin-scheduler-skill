@@ -25,7 +25,7 @@ from regufin.validate import validate_document  # noqa: E402
 from regufin.validate.checks import compute_content_hash  # noqa: E402
 from regufin.verify.derive import Route, Task  # noqa: E402
 
-CASE_01 = os.path.join(SKILL_ROOT, "examples", "case-01", "spec.json")
+CASE_A = os.path.join(SKILL_ROOT, "examples", "case-A", "spec.json")
 
 SOURCE = {
     "kind": "instruction",
@@ -37,7 +37,7 @@ SOURCE = {
 
 
 def base_document():
-    with open(CASE_01, "r", encoding="utf-8") as handle:
+    with open(CASE_A, "r", encoding="utf-8") as handle:
         document = json.load(handle)
     return copy.deepcopy(document)
 
@@ -88,7 +88,15 @@ class InternalRateLeaf(unittest.TestCase):
 
 class PriceOverrideLeaf(unittest.TestCase):
     def test_a_price_override_for_an_unapproved_option_is_refused(self):
+        """A price for an unapproved option is refused (`M-BLK-17`), not modelled.
+
+        The shipped example's first package has outsourcing approved, so the mutation states the
+        unapproved case explicitly: `permitted: false` with an override on the same leaf. That pair is
+        what the rule is about — the override alone would be legal here, and asserting the refusal
+        without withdrawing approval would be asserting a behaviour the model does not have.
+        """
         document = base_document()
+        document["tasks"][0]["outsourcing"]["permitted"] = False
         document["tasks"][0]["outsourcing"]["price_override_hkd"] = 650.0
         document["_sources"]["/tasks/0/outsourcing/price_override_hkd"] = dict(SOURCE)
         self.assertIn(

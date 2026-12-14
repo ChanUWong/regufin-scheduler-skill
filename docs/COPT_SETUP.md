@@ -38,11 +38,14 @@ fail on an otherwise healthy install.
 Then check the package end to end:
 
 ```bash
-python3 scripts/solve.py examples/case-01/spec.json --threads 1 --time-limit 60 --out /tmp/result.json
-python3 scripts/verify_result.py examples/case-01/spec.json /tmp/result.json
+python3 scripts/solve.py examples/case-A/spec.json --threads 1 --time-limit 60 --out /tmp/result.json
+python3 scripts/verify_result.py examples/case-A/spec.json /tmp/result.json
 ```
 
 Expected: `exit=0`, `OUTCOME : OPTIMAL_PROVEN`, `objective Z : 400.00`, then `VERIFICATION: PASS`.
+The other three shipped cases give `case-B` 400.00 and `case-C` 500.00 the same way, and `case-D` exits **3**
+with `OUTCOME : INFEASIBLE_PROVEN` and `VERIFICATION: UNCHECKED` — that last one is a correct result, not a
+broken install.
 If COPT is missing, `scripts/solve.py` exits **9** with a pointer to this document instead of a
 traceback.
 
@@ -58,7 +61,7 @@ infeasible — the skill keeps those facts apart on purpose.
 * Verified against **COPT library 8.0.7 / coptpy 8.0.7 on Python 3.9.6**; the shipped expected
   artefacts were produced there with `--threads 1`.
 * The solver prints its own banner and log to stdout. That noise is normal and is left intact in
-  `examples/case-01/expected/run.out` rather than filtered, so the captured output is the real one.
+  `examples/case-A/expected/run.out` rather than filtered, so the captured output is the real one.
 * A different COPT version may report a different `solver_version` string in the result document; the
   objective for the example should still be exactly 400.00, because the model is tiny and the optimum
   is integral.

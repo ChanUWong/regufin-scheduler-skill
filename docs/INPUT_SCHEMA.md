@@ -119,6 +119,10 @@ such a route would enter the model unapproved and enlarge the schedule. Both beh
 
 ## A minimal accepted document
 
-`examples/case-01/spec.json`: one day, one employee (8 h regular, 2 h overtime cap at 200 HKD/h), two
-packages (6 h + 4 h), no outsourcing, `_sources: {}`, `status: "confirmed"` with a recomputed hash.
-Its optimum is exactly 400.00 = 2 h × 200.
+`examples/case-A/spec.json`: one day, one employee (8 h regular, 2 h overtime cap at 200 HKD/h), two
+packages (6 h + 4 h), one approved outsourcing route per package (700.00 and 450.00) each carrying its own
+`_sources` pointer, `status: "confirmed"` with a recomputed hash. Its optimum is exactly
+400.00 = 2 h × 200, because both routes cost more than the overtime does.
+
+For a document that permits no route at all, `examples/case-B/spec.json` is the same shape with
+`outsourcing.permitted: false` everywhere and `_sources: {}`.

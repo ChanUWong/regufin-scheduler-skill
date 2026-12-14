@@ -6,7 +6,7 @@ This is a new script written for the skill (not vendored). It calls the vendored
 so "it validated here" and "the adapter accepts it" cannot drift apart.
 
 Usage:
-    python3 scripts/validate_input.py examples/case-01/spec.json
+    python3 scripts/validate_input.py examples/case-A/spec.json
     python3 scripts/validate_input.py <spec.json> --json
 
 Exit codes:

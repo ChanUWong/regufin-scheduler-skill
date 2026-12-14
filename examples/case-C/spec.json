@@ -1,0 +1,156 @@
+{
+  "spec_version": "spec-0001",
+  "schema_version": "0.1.0",
+  "status": "confirmed",
+  "currency": "HKD",
+  "hours_unit": "decimal_hours",
+  "planning_window": {
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-01"
+  },
+  "calendar": {
+    "working_weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "non_working_dates": []
+  },
+  "budget": {
+    "approved_amount_hkd": 1500.0
+  },
+  "employees": [
+    {
+      "employee_id": "E1",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 2.0,
+      "overtime_rate_hkd_per_hour": 200.0,
+      "eligible_task_ids": [
+        "TA",
+        "TB"
+      ],
+      "authorised": true,
+      "unavailable_dates": [],
+      "salary_hkd_per_period": 20000.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "TA",
+      "client_id": "C1",
+      "duration_hours": 10.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": true,
+        "routes": [
+          {
+            "route_id": "R-A1",
+            "provider_id": "P1",
+            "package_price_hkd": 500.0,
+            "intake_date": "2026-12-01",
+            "promised_completion_date": "2026-12-01",
+            "permitted": true
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "TB",
+      "client_id": "C2",
+      "duration_hours": 6.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": true,
+        "routes": [
+          {
+            "route_id": "R-B1",
+            "provider_id": "P1",
+            "package_price_hkd": 250.0,
+            "intake_date": "2026-12-01",
+            "promised_completion_date": "2026-12-01",
+            "permitted": true
+          }
+        ]
+      }
+    }
+  ],
+  "_sources": {
+    "/tasks/0/outsourcing/permitted": {
+      "kind": "instruction",
+      "ref_id": "MGMT-PHASE4-C-TA",
+      "locator": "management instruction: outsourcing approved for client C1",
+      "retrieved_at": "2026-12-05T19:20:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/0/outsourcing/routes/0/permitted": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-PHASE4-C-TA",
+      "locator": "provider P1 quotation for package TA (permitted)",
+      "retrieved_at": "2026-12-05T19:20:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/0/outsourcing/routes/0/package_price_hkd": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-PHASE4-C-TA",
+      "locator": "provider P1 quotation for package TA (package_price_hkd)",
+      "retrieved_at": "2026-12-05T19:20:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/0/outsourcing/routes/0/intake_date": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-PHASE4-C-TA",
+      "locator": "provider P1 quotation for package TA (intake_date)",
+      "retrieved_at": "2026-12-05T19:20:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/0/outsourcing/routes/0/promised_completion_date": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-PHASE4-C-TA",
+      "locator": "provider P1 quotation for package TA (promised_completion_date)",
+      "retrieved_at": "2026-12-05T19:20:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/outsourcing/permitted": {
+      "kind": "instruction",
+      "ref_id": "MGMT-PHASE4-C-TB",
+      "locator": "management instruction: outsourcing approved for client C2",
+      "retrieved_at": "2026-12-05T19:20:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/outsourcing/routes/0/permitted": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-PHASE4-C-TB",
+      "locator": "provider P1 quotation for package TB (permitted)",
+      "retrieved_at": "2026-12-05T19:20:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/outsourcing/routes/0/package_price_hkd": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-PHASE4-C-TB",
+      "locator": "provider P1 quotation for package TB (package_price_hkd)",
+      "retrieved_at": "2026-12-05T19:20:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/outsourcing/routes/0/intake_date": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-PHASE4-C-TB",
+      "locator": "provider P1 quotation for package TB (intake_date)",
+      "retrieved_at": "2026-12-05T19:20:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/outsourcing/routes/0/promised_completion_date": {
+      "kind": "instruction",
+      "ref_id": "QUOTE-PHASE4-C-TB",
+      "locator": "provider P1 quotation for package TB (promised_completion_date)",
+      "retrieved_at": "2026-12-05T19:20:00+08:00",
+      "verification": "verified"
+    }
+  },
+  "confirmed_by": "test-only:phase4-C",
+  "confirmed_at": "2026-12-05T19:30:00+08:00",
+  "content_hash": "713d2365926bde683f0db1773d7de44cdbea52844bc0249b41ee50ab061f6c67"
+}

@@ -87,13 +87,14 @@ there, which are deliberate and are not portability edits.
 | `scripts/solve.py` | CLI over `adapt → solve → result`; replaces the un-vendored `model/__main__.py` |
 | `scripts/verify_result.py` | CLI over `regufin.verify.check`, plus a three-state (PASS/FAIL/UNCHECKED) summary that never promotes an unchecked surface to PASS |
 | `scripts/summarise.py` | three-line cost summary with Decimal→string money; UNCHECKED for unsupplied fees |
-| `examples/case-01/*` | a synthetic case and its captured expected output |
+| `examples/case-{A,B,C,D}/README.md`, `expected/*` | the four synthetic specifications the upstream report evaluates, repackaged with a README and captured expected output |
 | `tests/*` | 43 offline tests: validator refusals, the optional cost leaves, checker mutations, cost separation, packaging/portability |
 | `docs/INPUT_SCHEMA.md`, `docs/LIMITATIONS.md`, `docs/COPT_SETUP.md` | documentation written for this package |
 
-The example's values were chosen to be hand-checkable (10 h of work against 8 h of capacity, 2 h of
-overtime at 200 HKD/h ⇒ Z = 400.00). The expected artefacts were produced by running the shipped
-scripts, not by hand-editing JSON.
+The four specifications under `examples/` are the upstream evaluation cases, copied byte for byte; only
+the README explains them here. `case-A` is hand-checkable (10 h of work against 8 h of capacity, 2 h of
+overtime at 200 HKD/h ⇒ Z = 400.00). Every expected artefact was produced by running the shipped scripts on
+those files, not by hand-editing JSON, and `run.out` keeps the COPT banner and every exit code.
 
 ## 5. Upstream project
 

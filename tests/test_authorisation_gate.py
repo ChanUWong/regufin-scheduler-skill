@@ -31,7 +31,7 @@ from regufin.model.adapter import AdapterRefusal, adapt  # noqa: E402
 from regufin.validate import validate_document  # noqa: E402
 from regufin.validate.checks import compute_content_hash  # noqa: E402
 
-EXAMPLE = os.path.join(SKILL_ROOT, "examples", "case-01", "spec.json")
+EXAMPLE = os.path.join(SKILL_ROOT, "examples", "case-A", "spec.json")
 
 
 def load_example():

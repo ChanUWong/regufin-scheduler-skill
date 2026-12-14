@@ -1,6 +1,6 @@
 """The vendored checker must pass the shipped result and refute tampered copies of it.
 
-This does not need COPT: it reads `examples/case-01/expected/result.json`, which was produced once
+This does not need COPT: it reads `examples/case-A/expected/result.json`, which was produced once
 by a COPT run and is shipped as the expected artefact. No solver object is created here.
 
     python3 -m unittest discover -s tests -v
@@ -18,8 +18,8 @@ if SKILL_ROOT not in sys.path:
 
 from regufin.verify import check  # noqa: E402
 
-EXAMPLE_SPEC = os.path.join(SKILL_ROOT, "examples", "case-01", "spec.json")
-EXAMPLE_RESULT = os.path.join(SKILL_ROOT, "examples", "case-01", "expected", "result.json")
+EXAMPLE_SPEC = os.path.join(SKILL_ROOT, "examples", "case-A", "spec.json")
+EXAMPLE_RESULT = os.path.join(SKILL_ROOT, "examples", "case-A", "expected", "result.json")
 
 
 def load(path):

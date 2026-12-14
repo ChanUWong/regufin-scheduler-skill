@@ -19,7 +19,7 @@ from regufin.spec import validate as code_validate  # noqa: E402
 from regufin.validate import validate_document  # noqa: E402
 from regufin.validate.checks import compute_content_hash  # noqa: E402
 
-EXAMPLE = os.path.join(SKILL_ROOT, "examples", "case-01", "spec.json")
+EXAMPLE = os.path.join(SKILL_ROOT, "examples", "case-A", "spec.json")
 
 
 def load_example():
@@ -89,6 +89,12 @@ class MutationsRefused(unittest.TestCase):
         refuses it (`SPEC_RELAXES_CONSTRAINT`), while the adapter-layer validator treats it as
         inadmissible and *excludes* the route with an `M-BLK-14` warning. Either way the route may
         not be used, and neither layer lets it pass unmentioned.
+
+        The shipped example now carries a recorded basis for each of its approved routes, so the
+        mutation has to *withdraw* that basis as well as install a new route; otherwise the document
+        would still be sourced at `/tasks/0/outsourcing/routes/0/...` and there would be nothing
+        unsourced to test. Withdrawing it is the point of the test, not a convenience: the property
+        under guard is "approved without a recorded basis", not "approved".
         """
         def permit(document):
             document["tasks"][0]["outsourcing"] = {
@@ -99,6 +105,9 @@ class MutationsRefused(unittest.TestCase):
                     "permitted": True,
                 }],
             }
+            for pointer in list(document["_sources"]):
+                if pointer.startswith("/tasks/0/outsourcing"):
+                    del document["_sources"][pointer]
             document["content_hash"] = compute_content_hash(document)
 
         document = copy.deepcopy(load_example())

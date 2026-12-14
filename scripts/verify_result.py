@@ -16,7 +16,7 @@ Three-state summary (mutually exclusive; UNCHECKED is never reported as PASS):
 The checker's own verdict word is printed unchanged next to it, so the summary never hides it.
 
 Usage:
-    python3 scripts/verify_result.py examples/case-01/spec.json result.json
+    python3 scripts/verify_result.py examples/case-A/spec.json result.json
     python3 scripts/verify_result.py <spec.json> <result.json> --json
 
 Exit codes:

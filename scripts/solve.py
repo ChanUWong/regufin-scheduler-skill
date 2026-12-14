@@ -7,7 +7,7 @@ This is a new script written for the skill (not vendored). It calls the vendored
 confirmation gate; this skill has no gate at all (see docs/LIMITATIONS.md).
 
 Usage:
-    python3 scripts/solve.py examples/case-01/spec.json --out result.json
+    python3 scripts/solve.py examples/case-A/spec.json --out result.json
     python3 scripts/solve.py <spec.json> --json --time-limit 60 --threads 1
 
 Exit codes (same vocabulary as the upstream CLI, minus the confirmation gate's 6):

@@ -71,7 +71,8 @@ def extra_terms(rows):
     """The extension terms a record actually prices, as `" + surcharge 50.00"` fragments.
 
     Empty when both terms are 0.00 or unstated, so a specification that names neither leaf prints exactly
-    the two-term line it always printed (the demonstrated case-01 output stays byte-identical).
+    the two-term line such a document always printed (the demonstrated `case-A` output stays
+    byte-identical).
     """
     fragments = []
     for label, key in (("surcharge", "surcharge_total"), ("internal", "internal_total")):
