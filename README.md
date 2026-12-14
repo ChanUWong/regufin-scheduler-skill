@@ -1,7 +1,7 @@
 # ReguFin Scheduler
 
 A self-contained, portable slice of the ReguFin-Agent project: the non-LLM core that takes a
-**scheduling specification** for Hong Kong company-secretarial preparation work (Form NAR1 annual
+**scheduling specification** for company-secretarial preparation work (Form NAR1 annual
 returns for local private companies with share capital) and
 
 1. **validates** it (required fields, ranges, calendar, `_sources` coverage), giving a field path and a
