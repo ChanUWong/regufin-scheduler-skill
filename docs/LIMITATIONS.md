@@ -12,14 +12,15 @@ Consequences, stated plainly:
 
 * `status: "confirmed"` plus a `content_hash` proves only that the document was stamped and not edited
   since. It is **not** evidence that a person approved anything.
-* The shipped example carries `confirmed_by: test-only:synthetic-example-01`. The validator itself emits
-  a warning that this "is a synthetic confirmation, not a human approval of this specification, and no
-  run may present it as one". The tag is required: the validator refuses an untagged `confirmed_by`, and
-  it refuses `status: "draft"` as unconfirmed input. So a *runnable* document necessarily carries one of
-  the two tags, and `test-only:` is the only honest one for a synthetic example.
+* The shipped cases carry `confirmed_by: test-only:...` (`test-only:synthetic reference case rc-1` for
+  `case-A`, `test-only:phase4-B`, `-C`, `-D` for the others). The validator itself emits a warning that
+  this "is a synthetic confirmation, not a human approval of this specification, and no run may present it
+  as one". The tag is required: the validator refuses an untagged `confirmed_by`, and it refuses
+  `status: "draft"` as unconfirmed input. So a *runnable* document necessarily carries one of the two tags,
+  and `test-only:` is the only honest one for a synthetic case.
 * If you need approval control, wrap `scripts/solve.py` with your own gate. Do not read a `confirmed`
   status as approval.
-* **The shipped example is not for production use.** If you replace it with real business data, the
+* **The shipped cases are not for production use.** If you replace one with real business data, the
   document must be confirmed by a named person — `human:<name>` — rather than by a synthetic label, and
   that approval has to be obtained **outside this package**: this package ships no confirmation gate, no
   confirmer roster and no signed record, so it cannot verify that a person ever approved anything.
@@ -68,10 +69,13 @@ is the one computed from the returned schedule.
 
 ## 8. Scope of the model
 
-Multi-day horizons are supported by the model (day indices, calendar, per-day capacity), but the shipped
-example is a single day. Multi-day chaining, per-week overtime caps (`week_partition`) and document
-readiness are implemented upstream and vendored here; they are simply not exercised by the one example,
-so treat them as supported-but-not-demonstrated in this package.
+Multi-day horizons are supported by the model (day indices, calendar, per-day capacity), but all four
+shipped cases are a single day. Multi-day chaining, per-week overtime caps (`week_partition`) and document
+readiness are implemented upstream and vendored here; they are simply not exercised by any shipped case,
+so treat them as supported-but-not-demonstrated in this package. The same applies to the optional route
+surcharge and internal processing rate: no shipped case states either leaf, so both are 0.00 there by
+construction; `docs/INPUT_SCHEMA.md` specifies them and `tests/test_optional_cost_leaves.py` exercises
+them.
 
 ## 9. Parking: known residuals carried in from upstream
 
