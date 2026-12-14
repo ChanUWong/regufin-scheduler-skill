@@ -1,0 +1,156 @@
+{
+  "spec_version": "spec-0001",
+  "schema_version": "0.1.0",
+  "status": "confirmed",
+  "content_hash": "f0482d30d568aaac6ad0c2057cfff0e8bde9e33f192043c2598f0c4a18665e04",
+  "confirmed_at": "2026-11-22T17:50:00+08:00",
+  "confirmed_by": "test-only:reconstructed-benchmark-C",
+  "currency": "HKD",
+  "hours_unit": "decimal_hours",
+  "planning_window": {
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-01"
+  },
+  "calendar": {
+    "working_weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "non_working_dates": []
+  },
+  "budget": {
+    "approved_amount_hkd": 1500.0
+  },
+  "employees": [
+    {
+      "employee_id": "E1",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 2.0,
+      "overtime_rate_hkd_per_hour": 200.0,
+      "eligible_task_ids": [
+        "TA",
+        "TB"
+      ],
+      "authorised": true,
+      "unavailable_dates": [],
+      "salary_hkd_per_period": 20000.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "TA",
+      "client_id": "CLIENT-TA",
+      "duration_hours": 10.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": true,
+        "routes": [
+          {
+            "route_id": "R1",
+            "provider_id": "SYNTH-PROVIDER",
+            "package_price_hkd": 500.0,
+            "intake_date": "2026-12-01",
+            "promised_completion_date": "2026-12-01",
+            "permitted": true
+          }
+        ]
+      }
+    },
+    {
+      "task_id": "TB",
+      "client_id": "CLIENT-TB",
+      "duration_hours": 6.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": true,
+        "routes": [
+          {
+            "route_id": "R2",
+            "provider_id": "SYNTH-PROVIDER",
+            "package_price_hkd": 250.0,
+            "intake_date": "2026-12-01",
+            "promised_completion_date": "2026-12-01",
+            "permitted": true
+          }
+        ]
+      }
+    }
+  ],
+  "_sources": {
+    "/tasks/0/outsourcing/permitted": {
+      "kind": "instruction",
+      "ref_id": "SYNTH-CASE-C-0",
+      "locator": "Synthetic benchmark assumption: permitted",
+      "retrieved_at": "2026-11-22T17:50:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/0/outsourcing/routes/0/permitted": {
+      "kind": "instruction",
+      "ref_id": "SYNTH-CASE-C-0",
+      "locator": "Synthetic benchmark assumption: routes/0/permitted",
+      "retrieved_at": "2026-11-22T17:50:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/0/outsourcing/routes/0/package_price_hkd": {
+      "kind": "instruction",
+      "ref_id": "SYNTH-CASE-C-0",
+      "locator": "Synthetic benchmark assumption: routes/0/package_price_hkd",
+      "retrieved_at": "2026-11-22T17:50:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/0/outsourcing/routes/0/intake_date": {
+      "kind": "instruction",
+      "ref_id": "SYNTH-CASE-C-0",
+      "locator": "Synthetic benchmark assumption: routes/0/intake_date",
+      "retrieved_at": "2026-11-22T17:50:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/0/outsourcing/routes/0/promised_completion_date": {
+      "kind": "instruction",
+      "ref_id": "SYNTH-CASE-C-0",
+      "locator": "Synthetic benchmark assumption: routes/0/promised_completion_date",
+      "retrieved_at": "2026-11-22T17:50:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/outsourcing/permitted": {
+      "kind": "instruction",
+      "ref_id": "SYNTH-CASE-C-1",
+      "locator": "Synthetic benchmark assumption: permitted",
+      "retrieved_at": "2026-11-22T17:50:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/outsourcing/routes/0/permitted": {
+      "kind": "instruction",
+      "ref_id": "SYNTH-CASE-C-1",
+      "locator": "Synthetic benchmark assumption: routes/0/permitted",
+      "retrieved_at": "2026-11-22T17:50:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/outsourcing/routes/0/package_price_hkd": {
+      "kind": "instruction",
+      "ref_id": "SYNTH-CASE-C-1",
+      "locator": "Synthetic benchmark assumption: routes/0/package_price_hkd",
+      "retrieved_at": "2026-11-22T17:50:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/outsourcing/routes/0/intake_date": {
+      "kind": "instruction",
+      "ref_id": "SYNTH-CASE-C-1",
+      "locator": "Synthetic benchmark assumption: routes/0/intake_date",
+      "retrieved_at": "2026-11-22T17:50:00+08:00",
+      "verification": "verified"
+    },
+    "/tasks/1/outsourcing/routes/0/promised_completion_date": {
+      "kind": "instruction",
+      "ref_id": "SYNTH-CASE-C-1",
+      "locator": "Synthetic benchmark assumption: routes/0/promised_completion_date",
+      "retrieved_at": "2026-11-22T17:50:00+08:00",
+      "verification": "verified"
+    }
+  }
+}

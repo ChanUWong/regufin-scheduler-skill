@@ -1,0 +1,6 @@
+case,input_kind,validation_rc,copt_rc,copt_status,copt_cost_hkd,copt_verify_rc,copt_wall_s,edf_status,edf_cost_hkd,edf_verify_rc,reduction_pct,report_cost_match,reference_method,enumerated_min_hkd,overtime_hkd,outsourcing_hkd,surcharge_hkd,internal_hkd,archived_verify_rc
+A,reconstructed-synthetic,0,0,OPTIMAL_PROVEN,400.0,0,0.075,FEASIBLE_NOT_PROVEN,400.0,0,0.00,MATCH,EDF,,,,,,
+B,reconstructed-synthetic,0,0,OPTIMAL_PROVEN,400.0,0,0.076,FEASIBLE_NOT_PROVEN,400.0,0,0.00,MATCH,EDF,,,,,,
+C,reconstructed-synthetic,0,0,OPTIMAL_PROVEN,500.0,0,0.0765,FEASIBLE_NOT_PROVEN,650.0,0,23.08,MATCH,EDF,,,,,,
+D,reconstructed-synthetic,0,3,INFEASIBLE_PROVEN,,4,0.0757,NO_INCUMBENT_OTHER,,4,,MATCH,EDF,,,,,,
+E,published-case-03,0,0,OPTIMAL_PROVEN,980.0,0,0.0748,NOT_APPLICABLE,,,,MATCH,exhaustive enumeration,980.00,100.00,600.0,50.0,230.00,

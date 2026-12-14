@@ -1,0 +1,70 @@
+Cardinal Optimizer v8.0.7. Build date Sep 20 2026
+Copyright Cardinal Operations 2026. All Rights Reserved
+
+Setting parameter 'TimeLimit' to 60
+Setting parameter 'RelGap' to 0
+Setting parameter 'Threads' to 1
+Setting parameter 'Logging' to 1
+Setting parameter 'LogToConsole' to 0
+Setting log file to /var/folders/kq/mvsgcffx75gbtfh7cyq5v5wc0000gn/T/regufin_copt_log_qvr0spsj/copt.log
+Model fingerprint: 41373a87
+
+Using Cardinal Optimizer v8.0.7 (e9a62f7d0e) on macOS (27.2.1 Build 26B131 - arm64)
+The CPU model is Apple M4
+Hardware has 10 physical cores and 10 logical cores. Using instruction set ARMV8 (30)
+Minimizing a MIP problem
+
+The original problem has:
+    5 rows, 4 columns and 7 non-zero elements
+    3 binaries
+
+Starting the MIP solver with 1 thread and 1 task
+
+Presolving the problem
+
+Problem was solved during presolve
+
+Best solution   : +inf
+Best bound      : +inf
+Best gap        : 0.0000%
+Solve time      : 0.00
+Solve node      : 0
+MIP status      : stopped
+Solution status : infeasible
+Model fingerprint: 41373a87
+
+Start the IIS computation for a MIP
+
+ Iteration  Min RowBnd  Max RowBnd  Min ColBnd  Max ColBnd      Time
+         0           0           5           0           4      0.00s
+Warning: model contains 1 empty columns which are redundant
+         1           0           5           0           3      0.00s
+         5           0           4           0           3      0.00s
+         6           1           4           0           3      0.00s
+         7           2           4           0           3      0.00s
+         8           3           4           0           3      0.00s
+         9           4           4           0           3      0.00s
+        10           4           4           0           2      0.00s
+        11           4           4           0           1      0.00s
+        12           4           4           0           0      0.00s
+
+IIS summary: 4 rows, 0 bounds of columns
+IIS computation finished (0.001s)
+Writing IIS problem to /var/folders/kq/mvsgcffx75gbtfh7cyq5v5wc0000gn/T/regufin_iis_te4bilbr/infeasible.iis
+========================================================================
+ReguFin scheduler - COPT run
+========================================================================
+spec_version   : spec-0001
+horizon days   : 1
+objects        : 2 task(s), 1 employee(s)
+------------------------------------------------------------------------
+OUTCOME        : INFEASIBLE_PROVEN
+  claim        : solver-certified infeasible
+  objective Z  : n/a  (self-reported by the solver)
+  best bound   : n/a  (self-reported)
+  gap          : None absolute / None relative
+  solver       : COPT library 8.0.7 (read via coptpy.GetLibVersion(i))
+------------------------------------------------------------------------
+Z (incremental scheduling cost) : n/a = overtime n/a + outsourcing n/a + surcharge n/a + internal n/a
+------------------------------------------------------------------------
+NO SCHEDULE EMITTED: nothing is synthesised for a run without an incumbent

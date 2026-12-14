@@ -1,0 +1,93 @@
+{
+  "spec_version": "spec-0001",
+  "schema_version": "0.1.0",
+  "status": "confirmed",
+  "content_hash": "d13e9e9a99519b3280f8f641b55658ee8596d1239b520315ab527ee58fe2b760",
+  "confirmed_at": "2026-11-22T17:50:00+08:00",
+  "confirmed_by": "test-only:reconstructed-benchmark-B",
+  "currency": "HKD",
+  "hours_unit": "decimal_hours",
+  "planning_window": {
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-01"
+  },
+  "calendar": {
+    "working_weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "non_working_dates": []
+  },
+  "budget": {
+    "approved_amount_hkd": 1500.0
+  },
+  "employees": [
+    {
+      "employee_id": "E1",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 4.0,
+      "overtime_rate_hkd_per_hour": 100.0,
+      "eligible_task_ids": [
+        "TA",
+        "TB",
+        "TC"
+      ],
+      "authorised": true,
+      "unavailable_dates": [],
+      "salary_hkd_per_period": 20000.0
+    },
+    {
+      "employee_id": "E2",
+      "regular_hours_per_day": 8.0,
+      "overtime_cap_hours": 4.0,
+      "overtime_rate_hkd_per_hour": 400.0,
+      "eligible_task_ids": [
+        "TA",
+        "TB",
+        "TC"
+      ],
+      "authorised": true,
+      "unavailable_dates": [],
+      "salary_hkd_per_period": 20000.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "TA",
+      "client_id": "CLIENT-TA",
+      "duration_hours": 8.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    },
+    {
+      "task_id": "TB",
+      "client_id": "CLIENT-TB",
+      "duration_hours": 8.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    },
+    {
+      "task_id": "TC",
+      "client_id": "CLIENT-TC",
+      "duration_hours": 4.0,
+      "ready_date": "2026-12-01",
+      "deadline_date": "2026-12-01",
+      "outsourcing": {
+        "permitted": false,
+        "routes": []
+      }
+    }
+  ],
+  "_sources": {}
+}

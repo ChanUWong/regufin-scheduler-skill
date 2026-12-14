@@ -1,0 +1,19 @@
+VERIFICATION: UNCHECKED
+  checker verdict  : TIMEOUT_NO_INCUMBENT
+  claims           : None
+  checks run       : STATUS
+  checks unchecked : A, B, C, D, E, F, G, H, ATOMICITY, TIGHTNESS, COST
+      - A: the record carries no candidate schedule, so no schedule check applies to it
+      - B: the record carries no candidate schedule, so no schedule check applies to it
+      - C: the record carries no candidate schedule, so no schedule check applies to it
+      - D: the record carries no candidate schedule, so no schedule check applies to it
+      - E: the record carries no candidate schedule, so no schedule check applies to it
+      - F: the record carries no candidate schedule, so no schedule check applies to it
+      - G: the record carries no candidate schedule, so no schedule check applies to it
+      - H: the record carries no candidate schedule, so no schedule check applies to it
+      - ATOMICITY: the record carries no candidate schedule, so no schedule check applies to it
+      - TIGHTNESS: the record carries no candidate schedule, so no schedule check applies to it
+      - COST: the record carries no candidate schedule, so no schedule check applies to it
+  failures         : none
+  note             : No incumbent and no proven infeasibility: the result carries no technical cause worth verifying ('HEURISTIC_FAILURE_BUDGET').
+  reading          : nothing failed, but 11 check(s) did not run, so no PASS is claimed

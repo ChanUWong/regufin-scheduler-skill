@@ -56,9 +56,36 @@ outsourced, the independent checker re-derives it and passes all 12 checks, and 
 `Z 400.00 = overtime 400.00 + outsourcing 0.00`, with committed salary 20 000.00 and fixed statutory fees
 **UNCHECKED** (no fee supplied — never totalled as 0).
 
-None of the four cases states a surcharge, a price override or an internal processing rate, so those two
-optional terms are 0.00 by construction here; they are specified in `docs/INPUT_SCHEMA.md` and exercised
-by `tests/test_optional_cost_leaves.py`.
+None of the four `examples/` cases states a surcharge, a price override or an internal processing rate, so
+those two optional terms are 0.00 by construction there; they are specified in `docs/INPUT_SCHEMA.md`,
+exercised by `tests/test_optional_cost_leaves.py`, and demonstrated on a solved case by
+`benchmark-five-cases/E/` (see below).
+
+## The five-case benchmark
+
+`benchmark-five-cases/` is the fixed five-case benchmark A-E with the artefacts of one full run kept
+beside each specification (`spec.json`, `validate.out`, `copt.out`, `copt.json`, `copt-verify.out`,
+`edf.json`, `edf-verify.out`, `summary.md`, `enumeration.json`, and the driver's `results.csv`). It
+answers a different question from `examples/`, and the two are not interchangeable:
+
+| directory | what it is for |
+|---|---|
+| `examples/case-A/` … `examples/case-D/` | the four commands walked through on the report's four cases, one command at a time, with the expected output of each run |
+| `benchmark-five-cases/` | the same four cases plus **E**, as a fixed input set with all five runs' output stored, so the report's figures can be re-derived instead of taken on trust |
+
+The extra case, **E**, is the archived public demonstration case that used to ship as `examples/case-03/`
+(deleted from this repository in commit `c97a22b`; the specification is byte-identical, SHA-256
+`18da1f85…a414634`). It is the only shipped case whose optimum makes the two optional terms non-zero:
+`Z = 980.00 = 100.00 overtime + 600.00 outsourcing + 50.00 surcharge + 230.00 internal processing`, on one
+employee, one working day and three packages. It is also the only case with no baseline comparison, for a
+stated reason: the EDF baseline in `regufin/baseline/edf.py` is a **two-term** cost (`regufin/baseline/edf.py:304`,
+`recomputed = overtime_total + outsourcing_total` at `regufin/baseline/edf.py:543`, and no surcharge or
+internal rate anywhere in the file), so comparing it with E's four-term Z would charge 280.00 HKD to one
+side only. E is checked against a bounded enumeration of the same four terms instead.
+
+Reproduce the benchmark with `python3 run_five_cases.py --cases-dir benchmark-five-cases --out <fresh dir>`
+(add `--offline-only` to skip the solver and validate the archived `E/copt.json`); the figures, their
+sources, the honesty statements and the provenance hashes are in `benchmark-five-cases/README.md`.
 
 ## Honesty statements
 
@@ -99,5 +126,7 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 | `examples/case-B/` | limited regular capacity on two employees with different overtime rates, `Z = 400.00` |
 | `examples/case-C/` | two packages competing for one employee's day, global optimum `Z = 500.00` |
 | `examples/case-D/` | zero approved incremental budget: `INFEASIBLE_PROVEN`, exit 3, no schedule |
-| `tests/` | 43 offline tests (validation, optional cost leaves, checker mutations, cost separation, portability) |
+| `benchmark-five-cases/` | the five-case benchmark A-E with one full run's output stored beside each specification; `E/` is the archived `examples/case-03`, `Z = 980.00` with all four cost terms priced |
+| `run_five_cases.py` | driver for the five-case benchmark (fresh `--out` required; `--offline-only` needs no licence) |
+| `tests/` | 47 offline tests (validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, portability) |
 | `docs/` | input schema, limitations, COPT setup |

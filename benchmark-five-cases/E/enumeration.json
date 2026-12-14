@@ -1,0 +1,70 @@
+{
+  "scope": "one employee, one working day, atomic tasks; supplied deadlines",
+  "assignments": [
+    {
+      "assignment": {
+        "TA": "internal",
+        "TB": "internal",
+        "TC": "internal"
+      },
+      "load_hours": "15.0",
+      "overtime_hkd": "700.00",
+      "outsourcing_hkd": "0",
+      "surcharge_hkd": "0",
+      "internal_hkd": "590.00",
+      "total_hkd": "1290.00",
+      "capacity_feasible": false,
+      "budget_feasible": false,
+      "feasible": false
+    },
+    {
+      "assignment": {
+        "TA": "internal",
+        "TB": "internal",
+        "TC": "R-C1"
+      },
+      "load_hours": "9.0",
+      "overtime_hkd": "100.00",
+      "outsourcing_hkd": "600.0",
+      "surcharge_hkd": "50.0",
+      "internal_hkd": "230.00",
+      "total_hkd": "980.00",
+      "capacity_feasible": true,
+      "budget_feasible": true,
+      "feasible": true
+    },
+    {
+      "assignment": {
+        "TA": "internal",
+        "TB": "internal",
+        "TC": "R-C2"
+      },
+      "load_hours": "9.0",
+      "overtime_hkd": "100.00",
+      "outsourcing_hkd": "600.0",
+      "surcharge_hkd": "120.0",
+      "internal_hkd": "230.00",
+      "total_hkd": "1050.00",
+      "capacity_feasible": true,
+      "budget_feasible": false,
+      "feasible": false
+    }
+  ],
+  "feasible_count": 1,
+  "best": {
+    "assignment": {
+      "TA": "internal",
+      "TB": "internal",
+      "TC": "R-C1"
+    },
+    "load_hours": "9.0",
+    "overtime_hkd": "100.00",
+    "outsourcing_hkd": "600.0",
+    "surcharge_hkd": "50.0",
+    "internal_hkd": "230.00",
+    "total_hkd": "980.00",
+    "capacity_feasible": true,
+    "budget_feasible": true,
+    "feasible": true
+  }
+}

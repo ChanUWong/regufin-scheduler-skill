@@ -1,0 +1,76 @@
+{
+  "spec_version": "spec-0001",
+  "content_hash": "6067fcbbc3507bb0e9b597ecc2a75fa39175c9212dc9c058b6f640e124d1eed1",
+  "input": {
+    "content_hash": "6067fcbbc3507bb0e9b597ecc2a75fa39175c9212dc9c058b6f640e124d1eed1",
+    "spec_version": "spec-0001"
+  },
+  "status": "NO_INCUMBENT_OTHER",
+  "cause": "HEURISTIC_FAILURE_BUDGET",
+  "has_incumbent": false,
+  "objective_value": null,
+  "best_bound": null,
+  "gap_absolute": null,
+  "gap_relative": null,
+  "gap_kind_used": null,
+  "copt_reported_gap": null,
+  "cost_report": {
+    "budget_hkd": 0.0,
+    "committed_salary": {
+      "amount_hkd": 20000.0,
+      "employee_count_with_supplied_salary": 1,
+      "treatment": "committed cost, reported unchanged; not in Z, not a saving created by scheduling (MODEL_NOTE \u00a76.2)"
+    },
+    "fixed_statutory_filing_fees": {
+      "amount_hkd": null,
+      "tasks_with_supplied_fee": 0,
+      "tasks_with_unsupplied_fee": 2,
+      "treatment": "fixed per filing, non-differential; not in Z, not a saving. The register value is R4 = HK$105 on time (VERIFIED, docs/INPUT_SCHEMA.md:101); only a fee the specification supplies is totalled here, and an unsupplied fee is never counted as zero. Whether the line is printed at all is owner decision P-3"
+    },
+    "incremental_scheduling_cost": {
+      "objective_total_hkd": null,
+      "overtime_total_hkd": null,
+      "outsourcing_total_hkd": null,
+      "definition": "Z = overtime cost + approved outsourcing cost; exactly two terms (MODEL_NOTE \u00a76.1)"
+    },
+    "residual_budget_hkd": null
+  },
+  "permitted_claim": "unresolved",
+  "baseline": {
+    "rule": "earliest-deadline-first, deterministic greedy constructor",
+    "rules": [
+      "order: deadline_date, then task_id",
+      "placement: earliest working day, then employee_id, inside regular hours",
+      "escalation: cheaper of (incremental overtime) and (approved route price); ties to overtime",
+      "atomicity: one task = one entry; never split, never moved",
+      "budget: a placement may not take the running total past the approved amount",
+      "search: none; on failure the construction stops and reports which task it could not place"
+    ],
+    "no_backtracking": true,
+    "searched": false,
+    "per_task_cost_omitted": "overtime is a per-employee-day quantity, so a per-task attribution on a shared day would be an invented number; the totals are reported instead",
+    "deadlines": {
+      "TA": {
+        "basis": "supplied",
+        "date": "2026-12-01",
+        "derivation": null
+      },
+      "TB": {
+        "basis": "supplied",
+        "date": "2026-12-01",
+        "derivation": null
+      }
+    },
+    "deadline_rule": "an absent deadline_date is derived as statutory_deadline_date - deadline_buffer_days calendar days, then snapped BACKWARD to the previous working day (INPUT_SCHEMA.md:97, M-BLK-15); a supplied deadline_date is used as given",
+    "mb13_not_implemented": "a supplied deadline_date later than statutory_deadline_date - buffer is not rejected by this producer; the checker's input gate refuses such a specification",
+    "failure": {
+      "task_id": "TB",
+      "reason": "BUDGET",
+      "detail": "every admissible placement of this task would take the incremental total past the approved budget 0.00; the cheapest would cost 400.00 against 0.00 already committed"
+    },
+    "placed_task_ids": [
+      "TA"
+    ]
+  },
+  "note": "The baseline rule could not construct a schedule. This is a statement about the rule, not a proof that no schedule exists: a heuristic failing says nothing about the instance's feasibility, which only a solver can claim and only the checker can corroborate."
+}

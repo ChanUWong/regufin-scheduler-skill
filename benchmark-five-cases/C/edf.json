@@ -1,0 +1,113 @@
+{
+  "spec_version": "spec-0001",
+  "content_hash": "f0482d30d568aaac6ad0c2057cfff0e8bde9e33f192043c2598f0c4a18665e04",
+  "input": {
+    "content_hash": "f0482d30d568aaac6ad0c2057cfff0e8bde9e33f192043c2598f0c4a18665e04",
+    "spec_version": "spec-0001"
+  },
+  "status": "FEASIBLE_NOT_PROVEN",
+  "has_incumbent": true,
+  "objective_value": 650.0,
+  "schedule": [
+    {
+      "task_id": "TA",
+      "mode": "in_house",
+      "employee_id": "E1",
+      "day_index": 1,
+      "work_date": "2026-12-01",
+      "hours": "10.0",
+      "overtime_hours_attributed": "2.0",
+      "deadline_basis": "supplied",
+      "deadline_derivation": null,
+      "deadline_date": "2026-12-01"
+    },
+    {
+      "task_id": "TB",
+      "mode": "outsourced",
+      "route_id": "R2",
+      "provider_id": "SYNTH-PROVIDER",
+      "package_price_hkd": "250.00",
+      "intake_date": "2026-12-01",
+      "promised_completion_date": "2026-12-01",
+      "deadline_basis": "supplied",
+      "deadline_derivation": null,
+      "deadline_date": "2026-12-01"
+    }
+  ],
+  "utilisation": [
+    {
+      "employee_id": "E1",
+      "work_date": "2026-12-01",
+      "workload_hours": "10.0",
+      "regular_hours_used": "8.0",
+      "overtime_hours": "2.0",
+      "cap_reg": "8.0",
+      "cap_ot": "2.0",
+      "available": true,
+      "overtime_cost_hkd": "400.00"
+    }
+  ],
+  "best_bound": null,
+  "gap_absolute": null,
+  "gap_relative": null,
+  "gap_kind_used": null,
+  "copt_reported_gap": null,
+  "cost_report": {
+    "budget_hkd": 1500.0,
+    "committed_salary": {
+      "amount_hkd": 20000.0,
+      "employee_count_with_supplied_salary": 1,
+      "treatment": "committed cost, reported unchanged; not in Z, not a saving created by scheduling (MODEL_NOTE \u00a76.2)"
+    },
+    "fixed_statutory_filing_fees": {
+      "amount_hkd": null,
+      "tasks_with_supplied_fee": 0,
+      "tasks_with_unsupplied_fee": 2,
+      "treatment": "fixed per filing, non-differential; not in Z, not a saving. The register value is R4 = HK$105 on time (VERIFIED, docs/INPUT_SCHEMA.md:101); only a fee the specification supplies is totalled here, and an unsupplied fee is never counted as zero. Whether the line is printed at all is owner decision P-3"
+    },
+    "incremental_scheduling_cost": {
+      "objective_total_hkd": 650.0,
+      "overtime_total_hkd": 400.0,
+      "outsourcing_total_hkd": 250.0,
+      "definition": "Z = overtime cost + approved outsourcing cost; exactly two terms (MODEL_NOTE \u00a76.1)"
+    },
+    "residual_budget_hkd": 850.0
+  },
+  "baseline": {
+    "rule": "earliest-deadline-first, deterministic greedy constructor",
+    "rules": [
+      "order: deadline_date, then task_id",
+      "placement: earliest working day, then employee_id, inside regular hours",
+      "escalation: cheaper of (incremental overtime) and (approved route price); ties to overtime",
+      "atomicity: one task = one entry; never split, never moved",
+      "budget: a placement may not take the running total past the approved amount",
+      "search: none; on failure the construction stops and reports which task it could not place"
+    ],
+    "no_backtracking": true,
+    "searched": false,
+    "per_task_cost_omitted": "overtime is a per-employee-day quantity, so a per-task attribution on a shared day would be an invented number; the totals are reported instead",
+    "deadlines": {
+      "TA": {
+        "basis": "supplied",
+        "date": "2026-12-01",
+        "derivation": null
+      },
+      "TB": {
+        "basis": "supplied",
+        "date": "2026-12-01",
+        "derivation": null
+      }
+    },
+    "deadline_rule": "an absent deadline_date is derived as statutory_deadline_date - deadline_buffer_days calendar days, then snapped BACKWARD to the previous working day (INPUT_SCHEMA.md:97, M-BLK-15); a supplied deadline_date is used as given",
+    "mb13_not_implemented": "a supplied deadline_date later than statutory_deadline_date - buffer is not rejected by this producer; the checker's input gate refuses such a specification",
+    "placed_task_ids": [
+      "TA",
+      "TB"
+    ],
+    "order": [
+      "TA",
+      "TB"
+    ]
+  },
+  "permitted_claim": "feasible, optimality not proven"
+}

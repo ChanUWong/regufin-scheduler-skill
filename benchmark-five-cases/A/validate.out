@@ -1,0 +1,11 @@
+ACCEPTED
+  spec          : benchmark-five-cases/A/spec.json
+  classification: ACCEPTED
+  stages run    : [1, 2, 3, 4]
+  horizon days  : 1
+  objects       : 2 task(s), 1 employee(s)
+  budget        : 1500.0 HKD
+WARNINGS (non-blocking, kept separate from refusals)
+  - [None] /confirmed_by: confirmation 'test-only:reconstructed-benchmark-A' is tagged test-only: it is a synthetic confirmation, not a human approval of this specification, and no run may present it as one
+  - [DEF-02] /tasks/0/statutory_deadline_date: statutory_deadline_date is not supplied for task 'TA' while deadline_date 2026-12-01 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)
+  - [DEF-02] /tasks/1/statutory_deadline_date: statutory_deadline_date is not supplied for task 'TB' while deadline_date 2026-12-01 is: the statutory basis is unavailable and constraint H is therefore UNCHECKED for this task. The supplied date is accepted as the firm's operative deadline (deadline_basis = supplied); this disclosure is non-blocking (D-024.1)

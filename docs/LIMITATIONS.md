@@ -73,9 +73,14 @@ Multi-day horizons are supported by the model (day indices, calendar, per-day ca
 shipped cases are a single day. Multi-day chaining, per-week overtime caps (`week_partition`) and document
 readiness are implemented upstream and vendored here; they are simply not exercised by any shipped case,
 so treat them as supported-but-not-demonstrated in this package. The same applies to the optional route
-surcharge and internal processing rate: no shipped case states either leaf, so both are 0.00 there by
-construction; `docs/INPUT_SCHEMA.md` specifies them and `tests/test_optional_cost_leaves.py` exercises
-them.
+surcharge and internal processing rate, with one exception: the four `examples/` cases state neither leaf,
+so both are 0.00 there by construction, while `benchmark-five-cases/E/` states both and prices them —
+its optimum is `Z = 980.00 = 100.00 overtime + 600.00 outsourcing + 50.00 surcharge + 230.00 internal
+processing`, which is the one place in this package where the two optional terms are demonstrated on a
+solved case rather than only in the schema and the unit tests. `docs/INPUT_SCHEMA.md` specifies both
+leaves and `tests/test_optional_cost_leaves.py` exercises them; `tests/test_surcharge_tamper.py` shows
+that the checker refuses a result whose surcharge, internal cost or objective total disagrees with its
+own recomputation.
 
 ## 9. Parking: known residuals carried in from upstream
 
