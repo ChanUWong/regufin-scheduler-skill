@@ -154,12 +154,26 @@ _TOP = {
 }
 
 _WINDOW = {"start_date": ("date", True), "end_date": ("date", True)}
-_CALENDAR = {"working_weekdays": ("int_array", True), "non_working_dates": ("date_array", True)}
+#: RF-4A-030: `week_partition` is the document's own date -> week boundary (`[{date, week_id}]`). Registered
+#: here because the compiler gate (`regufin.spec.validate`) refuses any name it does not know, and without the
+#: row a template that declares a weekly overtime cap was refused at compile time — before the checker's
+#: weekly-cap logic could ever see it (FT-20). Optional: a document that states no partition is unchanged
+#: byte for byte, exactly as for every other optional row. The element shape is checked by
+#: `validate/checks.py` (`_WEEK_ENTRY_KEYS`, `BLK-WK-01..05`), which is the layer that owns the contract.
+_CALENDAR = {
+    "working_weekdays": ("int_array", True),
+    "non_working_dates": ("date_array", True),
+    "week_partition": ("array", False),
+}
 _BUDGET = {"approved_amount_hkd": ("number", True)}
 _EMPLOYEE = {
     "employee_id": ("string", True),
     "regular_hours_per_day": ("number", True),
     "overtime_cap_hours": ("number", True),
+    # RF-4A-030: the weekly cap the specification may declare. Optional, and `null` is how a firm says "not
+    # declared", so this row must never be required (FT-20: it was missing here while the validate layer
+    # already implemented `BLK-05` for it, which is what made the cap unreachable through the template gate).
+    "overtime_cap_hours_per_week": ("number", False),
     "overtime_rate_hkd_per_hour": ("number", False),
     "eligible_task_ids": ("string_array", True),
     "authorised": ("bool", True),

@@ -20,6 +20,7 @@ Offline: no COPT, no network.
 
 import copy
 import importlib.util
+import subprocess
 import json
 import os
 import sys
@@ -31,11 +32,14 @@ SKILL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if SKILL_ROOT not in sys.path:
     sys.path.insert(0, SKILL_ROOT)
 
-from regufin.model.optimizer import _cost_report  # noqa: E402
 from regufin.validate.checks import compute_content_hash  # noqa: E402
 from regufin.verify import check  # noqa: E402
 from regufin.verify.derive import ParameterSet  # noqa: E402
 from regufin.verify.infeasible import _billed, enumerate_atomic_schedules  # noqa: E402
+
+# `regufin.model.optimizer` imports coptpy when the module is imported, so `_cost_report` is imported inside the
+# one test class that needs it and nowhere else. A module-level import here made the whole file uncollectable in
+# an interpreter without COPT (measured: clean venv, `import coptpy` -> ModuleNotFoundError, suite rc=1). FT-20.
 
 CASE_A_SPEC = os.path.join(SKILL_ROOT, "examples", "case-A", "spec.json")
 CASE_A_RESULT = os.path.join(SKILL_ROOT, "examples", "case-A", "expected", "result.json")
@@ -310,8 +314,21 @@ def fake_task(task_id, fee):
     )
 
 
+def _coptpy_available():
+    """True when this interpreter has COPT's Python binding. A plain import attempt, not a mock."""
+    try:
+        import coptpy  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+@unittest.skipUnless(_coptpy_available(),
+                     "the statutory-fee block lives in regufin.model.optimizer, which imports coptpy; "
+                     "the rest of this file runs without it (FT-20)")
 class PartialStatutoryFees(unittest.TestCase):
     def report(self, fees):
+        from regufin.model.optimizer import _cost_report  # local: pulls in coptpy, see the import note above
         tasks = [fake_task("T%d" % (index + 1), fee) for index, fee in enumerate(fees)]
         spec = SimpleNamespace(tasks=tasks, employees=[], budget_hkd=1000.0)
         return _cost_report(spec, None, None)["fixed_statutory_filing_fees"]
@@ -382,3 +399,216 @@ class PartialStatutoryFees(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --------------------------------------------------------------------------------------------------
+# FT-20 -- the weekly cap must be reachable through the PRODUCT gates, not only through check()
+# --------------------------------------------------------------------------------------------------
+
+GATEWAY_DAYS = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]
+
+
+def gateway_draft():
+    """A draft document that declares a week boundary AND a weekly overtime cap.
+
+    Four 10 h packages on four days, one employee with `regular 8 / cap_ot 2 / rate 200` and a weekly cap of
+    3 h: every day is exactly at the daily limit, the week is 8 h against 3 h. Written as a *draft* because
+    that is what the compiler gate sees first; it is confirmed below by the same two steps the product uses.
+    """
+    return {
+        "spec_version": "spec-0001",
+        "schema_version": "0.1.0",
+        "status": "draft",
+        "currency": "HKD",
+        "hours_unit": "decimal_hours",
+        "planning_window": {"start_date": GATEWAY_DAYS[0], "end_date": GATEWAY_DAYS[-1]},
+        "calendar": {
+            "working_weekdays": [1, 2, 3, 4, 5],
+            "non_working_dates": [],
+            "week_partition": [{"date": day, "week_id": "W1"} for day in GATEWAY_DAYS],
+        },
+        "budget": {"approved_amount_hkd": 100000.0},
+        "employees": [{
+            "employee_id": "E1",
+            "regular_hours_per_day": 8.0,
+            "overtime_cap_hours": 2.0,
+            "overtime_cap_hours_per_week": 3.0,
+            "overtime_rate_hkd_per_hour": 200.0,
+            "eligible_task_ids": ["T1", "T2", "T3", "T4"],
+            "authorised": True,
+            "unavailable_dates": [],
+            "salary_hkd_per_period": 20000.0,
+        }],
+        "tasks": [{
+            "task_id": "T%d" % (index + 1),
+            "client_id": "C%d" % (index + 1),
+            "duration_hours": 10.0,
+            "ready_date": GATEWAY_DAYS[0],
+            "deadline_date": GATEWAY_DAYS[-1],
+            "outsourcing": {"permitted": False, "routes": []},
+        } for index in range(4)],
+        "_sources": {},
+    }
+
+
+def gateway_confirmed(draft):
+    document = json.loads(json.dumps(draft))
+    document["status"] = "confirmed"
+    document["confirmed_by"] = "test-only:ft20 weekly-cap gateway fixture"
+    document["confirmed_at"] = "2026-12-15T19:00:00+08:00"
+    document["content_hash"] = compute_content_hash(document)
+    return document
+
+
+def gateway_result(document):
+    """The producer's answer to that document: 10 h in house every day, 2 h of it overtime."""
+    return {
+        "status": "OPTIMAL_PROVEN",
+        "permitted_claim": "cost-optimal to the declared gap tolerance",
+        "has_incumbent": True,
+        "objective_value": 1600.0,
+        "best_bound": 1600.0,
+        "gap_absolute": 0.0,
+        "gap_relative": 0.0,
+        "spec_version": document["spec_version"],
+        "content_hash": document["content_hash"],
+        "outsourcing_decisions": [],
+        "schedule_present": True,
+        "refused": False,
+        "schedule": [{
+            "task_id": "T%d" % (index + 1),
+            "client_id": "C%d" % (index + 1),
+            "deadline_basis": "supplied",
+            "deadline_date": GATEWAY_DAYS[-1],
+            "deadline_snapped": False,
+            "deadline_snap_days": None,
+            "mode": "in_house",
+            "employee_id": "E1",
+            "day_index": index + 1,
+            "work_date": day,
+            "hours": 10.0,
+            "overtime_hours_attributed": 2.0,
+            "overtime_cost_hkd": 400.0,
+            "internal_cost_per_hour_hkd": None,
+            "internal_cost_hkd": 0.0,
+            "internal_cost_activated": False,
+            "surcharge_hkd": 0.0,
+            "surcharge_activated": False,
+            "cost_contribution_hkd": 400.0,
+        } for index, day in enumerate(GATEWAY_DAYS)],
+        "employee_day_overtime": [{
+            "employee_id": "E1",
+            "day_index": index + 1,
+            "work_date": day,
+            "overtime_hours": 2.0,
+        } for index, day in enumerate(GATEWAY_DAYS)],
+        "utilisation": [{
+            "employee_id": "E1",
+            "day_index": index + 1,
+            "work_date": day,
+            "available": True,
+            "workload_hours": 10.0,
+            "regular_hours_used": 8.0,
+            "overtime_hours": 2.0,
+            "cap_reg": 8.0,
+            "cap_ot": 2.0,
+            "rate_ot": 200.0,
+            "overtime_cost_hkd": 400.0,
+        } for index, day in enumerate(GATEWAY_DAYS)],
+        "cost_report": {
+            "committed_salary": {
+                "amount_hkd": 20000.0,
+                "employee_count_with_supplied_salary": 1,
+                "treatment": "committed cost, reported unchanged; not in Z, not a saving created by scheduling",
+            },
+            "fixed_statutory_filing_fees": {
+                "amount_hkd": None,
+                "tasks_with_supplied_fee": 0,
+                "tasks_with_unsupplied_fee": 4,
+                "treatment": "fixed per filing, non-differential; not in Z; UNVERIFIED, never totalled as zero",
+            },
+            "incremental_scheduling_cost": {
+                "objective_total_hkd": 1600.0,
+                "overtime_total_hkd": 1600.0,
+                "outsourcing_total_hkd": 0.0,
+                "surcharge_total_hkd": 0.0,
+                "internal_processing_total_hkd": 0.0,
+                "components_activated": {
+                    "overtime": True,
+                    "outsourcing": True,
+                    "outsourcing_surcharge": False,
+                    "internal_processing": False,
+                },
+                "declared_leaves": {
+                    "routes_with_surcharge": 0,
+                    "tasks_with_internal_cost_rate": 0,
+                    "tasks_with_price_override": 0,
+                },
+            },
+            "budget_hkd": 100000.0,
+            "residual_budget_hkd": 98400.0,
+        },
+    }
+
+
+def run_product(argv, cwd=SKILL_ROOT):
+    """Run a product entry point in a child interpreter and return (rc, stdout+stderr)."""
+    environment = dict(os.environ)
+    environment["PYTHONDONTWRITEBYTECODE"] = "1"
+    completed = subprocess.run([sys.executable] + argv, cwd=cwd, env=environment,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return completed.returncode, completed.stdout.decode("utf-8", "replace")
+
+
+class WeeklyCapThroughTheGates(unittest.TestCase):
+    """FT-20: the weekly cap has to be reachable where a user actually enters the system.
+
+    Before this, `regufin/spec/validator.py` registered neither `calendar.week_partition` nor
+    `employees[].overtime_cap_hours_per_week`, so the compiler gate refused any document that declared a
+    weekly cap (`SPEC_UNKNOWN_FIELD`). The checker's weekly logic existed but no template or draft could
+    ever carry a cap to it: FT-17's unit tests passed only because they called `verify.check` directly.
+    """
+
+    def test_the_compiler_gate_accepts_a_document_declaring_a_week_boundary_and_a_weekly_cap(self):
+        from regufin.spec import validate as compiler_gate
+        verdict = compiler_gate(gateway_draft())
+        self.assertTrue(verdict.accepted, "compiler gate refused a document with a weekly cap: %s"
+                        % verdict.describe())
+        self.assertIsNotNone(verdict.digest)
+
+    def test_the_contract_gate_accepts_the_same_document_confirmed(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "spec.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(gateway_confirmed(gateway_draft()), handle, indent=2, sort_keys=True)
+            code, output = run_product(["scripts/validate_input.py", path])
+        self.assertEqual(code, 0, "contract gate refused it:\n%s" % output)
+        self.assertIn("ACCEPT", output.upper())
+
+    def test_the_product_entry_refuses_a_week_over_its_cap_and_names_the_week(self):
+        import tempfile
+        document = gateway_confirmed(gateway_draft())
+        with tempfile.TemporaryDirectory() as directory:
+            spec_path = os.path.join(directory, "spec.json")
+            result_path = os.path.join(directory, "result.json")
+            with open(spec_path, "w", encoding="utf-8") as handle:
+                json.dump(document, handle, indent=2, sort_keys=True)
+            with open(result_path, "w", encoding="utf-8") as handle:
+                json.dump(gateway_result(document), handle, indent=2, sort_keys=True)
+            code, output = run_product(["scripts/verify_result.py", spec_path, result_path])
+        self.assertEqual(code, 1, "verify_result.py did not refuse an over-cap week:\n%s" % output)
+        self.assertIn("VERIFICATION: FAIL", output)
+        lowered = output.lower()
+        self.assertIn("week", lowered)
+        self.assertIn("overtime_cap_hours_per_week", output)
+        self.assertIn("W1", output)
+
+    def test_the_registry_change_did_not_open_the_vocabulary(self):
+        from regufin.spec import validate as compiler_gate
+        draft = gateway_draft()
+        draft["calendar"]["week_parttion"] = []  # the typo the registry exists to catch
+        self.assertFalse(compiler_gate(draft).accepted)
+        draft = gateway_draft()
+        draft["employees"][0]["overtime_cap_hours_per_week_misspelt"] = 3.0
+        self.assertFalse(compiler_gate(draft).accepted)

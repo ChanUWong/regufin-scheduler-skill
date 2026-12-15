@@ -128,6 +128,8 @@ def enumerate_atomic_schedules(parameters: ParameterSet, node_cap: int = ENUMERA
     budget = parameters.budget
     calendar = parameters.calendar
     unverifiable = _week_unverifiable(parameters)
+    weekly_capped = [employee_id for employee_id in sorted(parameters.employees)
+                     if parameters.employees[employee_id].cap_week is not None]
     state = {
         "nodes": 0,
         "feasible": None,
@@ -237,6 +239,10 @@ def enumerate_atomic_schedules(parameters: ParameterSet, node_cap: int = ENUMERA
         "exhaustive": exhaustive and not state["truncated"] and unverifiable is None,
         "unverifiable": unverifiable,
         "feasible_example": state["feasible"],
+        # FT-20: which employees actually DECLARE a weekly cap in this document. The five shipped
+        # benchmark cases declare none (measured: 0 hits for `overtime_cap_hours_per_week` across A-E), so
+        # the corroboration note must not read as if their proofs rested on a weekly cap they never state.
+        "employees_with_weekly_cap": weekly_capped,
     }
 
 
@@ -278,13 +284,20 @@ def corroborate(parameters: ParameterSet, certificates: List[Dict], status: str)
             "(RF-4A-030, FT-17)" % enumeration["unverifiable"],
         }
     if enumeration["exhaustive"]:
+        capped = enumeration.get("employees_with_weekly_cap") or []
+        week_scope = (
+            "and the weekly overtime cap declared by %s" % ", ".join(capped) if capped
+            else "under the document's daily caps and calendars (it declares no overtime_cap_hours_per_week, "
+                 "so no weekly cap takes part in this proof)"
+        )
         return {
             "verdict": "INFEASIBILITY_CORROBORATED",
             "reason_class": "infeasibility_proven",
             "corroboration": corroboration,
             "note": "no schedule exists to verify; the claim is corroborated by exhaustion — %d node(s) of the "
-            "atomic-assignment space searched, none admissible under the four-term cost the checker bills and "
-            "the weekly overtime cap (D-020, FT-17)" % enumeration["nodes"],
+            "atomic-assignment space searched, none admissible under the four-term cost the checker bills "
+            "(overtime + effective outsourcing price + selected-route surcharge + internal processing) %s "
+            "(D-020, FT-17)" % (enumeration["nodes"], week_scope),
         }
     if certificates:
         named: List[str] = []
