@@ -25,7 +25,7 @@ course: https://github.com/openJiuwen-ai
 ## Quickstart
 
 ```bash
-# stdlib only — no COPT needed. 98 tests; without coptpy the runner prints OK (skipped=5), the 5 being
+# stdlib only — no COPT needed. 109 tests; without coptpy the runner prints OK (skipped=5), the 5 being
 # the statutory-fee tests that import regufin.model.optimizer (which imports coptpy). Skips are stated.
 python3 scripts/validate_input.py examples/case-A/spec.json
 python3 -m unittest discover -s tests -v
@@ -179,11 +179,19 @@ Three properties of the compile step are worth stating, because they are the rea
 * The completion day of an outsourced package is not free text: it is checked against the **approved route
   the schedule actually selected** (`regufin/verify/checks.py:798`, `:809`, `:825`, `:839`). A record with no
   `promised_completion_date`, an earlier date than the quotation promises, a completion before intake, or an
-  intake date that differs from the route's, is refused.
+  intake date that differs from the route's, is refused. Readiness is judged from the route as well: a route
+  whose own `intake_date` precedes the task's `ready_date` is refused **even when the record omits the field**
+  (`regufin/verify/checks.py:370`–`:377`), and a route that hands over after `deadline_date` is refused
+  whatever the record states (`:813`–`:820`).
 * An infeasibility proof bills the **same four terms** as the objective (`regufin/verify/infeasible.py:56`):
   overtime, the effective outsourcing price (a task-level `price_override_hkd` is applied once — the list
   price is not billed as well), the selected route's surcharge, and internal processing cost. The
-  corroboration note names only the mechanisms the document itself declares.
+  corroboration note names only the mechanisms the document itself declares. The money certificates inside
+  the proof bill through that same accessor (`Task.billed_outsourcing_cost`, `regufin/verify/derive.py:304`)
+  and weigh only routes that survive every qualification (`:357`), so a certificate built from list prices
+  cannot stand in for the question the search actually asked; a truncated enumeration is corroborated only by
+  a certificate **re-derived from the inputs** (`regufin/verify/infeasible.py:249`), and otherwise reports
+  `INFEASIBILITY_ASSERTED_UNPROVEN`.
 * Fixed statutory filing fees stay **outside Z** and a **partial** set is reported as a subtotal with the
   complete total `UNCHECKED` and the missing tasks named (`regufin/model/optimizer.py:832`–`:852`). A fee
   that was never supplied is never counted as 0.
