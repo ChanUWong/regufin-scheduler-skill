@@ -34,6 +34,21 @@ BASE = {"batch": "", "planning_window": "/planning_window", "calendar": "/calend
 _MISSING = object()
 
 
+def _states_zero(entry):
+    """True only when the template *literally* states zero for this key.
+
+    The three states are kept apart on purpose: absent (``entry is None``) is not zero, a stated
+    ``0`` / ``0.0`` / ``-0`` is zero, and anything unparsable is left to ``_convert`` so it is refused
+    with its own message rather than silently counted as absent.
+    """
+    if entry is None:
+        return False
+    try:
+        return Decimal(entry[0]) == 0
+    except InvalidOperation:
+        return False
+
+
 def compile_text(text: str, origin: str = "<template>"):
     return build_document(parse_text(text, origin), origin=origin)
 
@@ -116,9 +131,11 @@ class _Assembler:
         self.origin = origin
         self.items = []
 
-    def value(self, block, key):
+    def value(self, block, key, required=None):
         section = block["section"]
-        relative, kind, required = FIELDS[section][key]
+        relative, kind, declared_required = FIELDS[section][key]
+        if required is None:
+            required = declared_required
         pointer = _base_of(block, key) + relative
         if key not in block["entries"]:
             if required:
@@ -187,8 +204,17 @@ def build_document(blocks, origin="<template>"):
     employees = []
     for block in grouped.get("employee", []):
         employee = {}
+        # An employee with zero overtime capacity may not state a rate: `docs/INPUT_SCHEMA.md` BLK-06
+        # forbids `overtime_rate_hkd_per_hour` whenever `overtime_cap_hours = 0`, so requiring the rate
+        # unconditionally made that employee unrepresentable in a template -- either the rate was
+        # omitted and the template refused, or it was supplied and the validator refused. The rate is
+        # therefore required exactly when the cap is positive; with a zero cap it is simply not stated,
+        # which is a third state, not a default of 0. A stated rate with a zero cap is still handed to
+        # the validator, which refuses it (BLK-06) -- this module does not invent a second rule.
+        zero_capacity = _states_zero(block["entries"].get("overtime_cap_hours"))
         for key in FIELDS["employee"]:
-            value = assembly.value(block, key)
+            relaxed = (key == "overtime_rate_hkd_per_hour" and zero_capacity)
+            value = assembly.value(block, key, required=False if relaxed else None)
             if key in block["entries"]:
                 employee[key] = value
         employees.append(employee)

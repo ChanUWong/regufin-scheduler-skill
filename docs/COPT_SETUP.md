@@ -6,16 +6,22 @@ needs it; validating, verifying, summarising and the whole test suite run withou
 
 ## 1. What you need
 
-* The COPT Python wheel (`coptpy`) and licence files from Cardinal Operations.
-* `coptpy` is **not on public PyPI** — `pip install coptpy` fails with "from versions: none".
-  It is a manually provisioned, licensed dependency.
+* The `coptpy` Python package and licence files from Cardinal Operations.
+* `coptpy` **is published on public PyPI** — <https://pypi.org/project/coptpy/> — so
+  `python3 -m pip install "coptpy==8.0.7"` works on a clean machine. What is not free is the COPT
+  licence: installing the package does not install a licence, and no wheel, binary, licence file or
+  key is distributed with this skill.
 * A licence: normally `license.dat` and `license.key`, kept in `~/copt/`, mode `600`, owned by you.
 
 ## 2. Install
 
 ```bash
-# 1. install the wheel into the interpreter you will use
-python3 -m pip install /path/to/coptpy-<version>-<platform>.whl
+# 1. install coptpy from PyPI into the interpreter you will use.
+#    Pin the version this skill was verified against -- 8.0.7 -- instead of taking whatever is newest:
+python3 -m pip install "coptpy==8.0.7"
+
+# 1b. offline, or behind a mirror? the same release also installs from its downloaded wheel:
+#     python3 -m pip install /path/to/coptpy-8.0.7-<platform>.whl
 
 # 2. put the licence where COPT looks for it
 mkdir -p ~/copt          # then place license.dat and license.key here
