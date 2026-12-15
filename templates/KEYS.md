@@ -116,6 +116,24 @@ a citation is decided by `regufin.spec.validate` (M-BLK-12), not by this table.
 | bool | exactly `true` or `false` |
 | date | `YYYY-MM-DD` and an existing calendar date |
 | list | comma separated; `key =` (empty right-hand side) means the empty list; empty items are refused |
+## Schema leaves this format does not expose
+
+Three leaves of the specification schema have no template key, so a template cannot state them. They are
+refused by name (`reason: unknown-key`, the offending `file:line`, exit 2, **no document written**) rather
+than silently dropped:
+
+| schema leaf | why it has no template key | measured refusal |
+|---|---|---|
+| `/calendar/week_partition` | an array of `{date, week_id}` objects; the grammar has no nested-object list form | — |
+| `/employees/<i>/overtime_cap_hours_per_week` | a weekly cap is only meaningful together with the partition above | `problem: `overtime_cap_hours_per_week` is not a key of `[employee]`` |
+| `/tasks/<i>/documents` | an array of objects (the readiness evidence for constraint C) | — |
+
+A weekly overtime cap therefore has to be declared in **JSON**, which is the path that carries it: the
+independent checker re-derives overtime per day, aggregates it over the declared `week_partition` and
+refuses a week over its cap by name. Adding these keys is one row each in `mapping.py` plus a grammar form
+for object lists — a change to the input format, not to this package's behaviour, and deliberately not made
+here.
+
 ## Two names in the task brief that this schema does not have
 
 The FT-9 brief lists `outsourcing.routes[].rate_hkd_per_hour` and `outsourcing.routes[].price_override_hkd`.

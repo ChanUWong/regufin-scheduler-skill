@@ -25,7 +25,8 @@ course: https://github.com/openJiuwen-ai
 ## Quickstart
 
 ```bash
-# stdlib only — no COPT needed
+# stdlib only — no COPT needed. 98 tests; without coptpy the runner prints OK (skipped=5), the 5 being
+# the statutory-fee tests that import regufin.model.optimizer (which imports coptpy). Skips are stated.
 python3 scripts/validate_input.py examples/case-A/spec.json
 python3 -m unittest discover -s tests -v
 
@@ -146,6 +147,11 @@ Three properties of the compile step are worth stating, because they are the rea
   `locator` strings** read shorter than the canonical per-pointer ones. No cost, date, identifier or
   array length differs, the runner prints every accepted path, and any difference outside
   `_sources/…/locator` fails the run.
+* The grammar is a **subset** of the schema, and the gap is named rather than silent: `calendar.week_partition`,
+  `employees[].overtime_cap_hours_per_week` and `tasks[].documents` have no template key, so a template that
+  states one is refused with `unknown-key`, the `file:line` and no document written. A weekly overtime cap
+  must therefore be declared in **JSON** — the path that carries it, and the one the checker enforces.
+  `templates/KEYS.md` lists the three leaves.
 
 ## Honesty statements
 
