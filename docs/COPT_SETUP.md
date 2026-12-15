@@ -31,6 +31,18 @@ chmod 600 ~/copt/license.*
 export COPT_LICENSE_DIR="$HOME/copt"
 ```
 
+Two boundaries worth knowing before troubleshooting:
+
+* **Binary wheels only, no sdist.** Release 8.0.7 publishes 32 wheels and no source distribution, so
+  there is nothing for `pip` to compile. The published tags are `cp38`…`cp314` on macOS, manylinux
+  (x86_64 / aarch64) and Windows. On an interpreter or platform without a matching wheel, `pip
+  install "coptpy==8.0.7"` fails with "No matching distribution found" — that is a missing wheel, not
+  a missing licence, and it is not fixed by `--no-binary`. Compare `python3 -VV` with the published
+  tags first.
+* **Installability is not permission.** The pip line installs the interface; solving still needs the
+  licence files below. 9.0.1 is the current release on PyPI; this skill is verified against — and
+  pinned to — **8.0.7**, which is not upgraded as part of a documentation correction.
+
 ## 3. Verify the installation
 
 ```bash

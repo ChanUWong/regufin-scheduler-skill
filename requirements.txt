@@ -10,7 +10,9 @@
 #
 # COPT itself is proprietary: the package installs, but solving needs licence files from Cardinal
 # Operations, and no wheel, binary, licence file or key is distributed with this skill. 8.0.7 is the
-# version the shipped artefacts were produced with; do not upgrade it casually. Instructions:
+# version the shipped artefacts were produced with; do not upgrade it casually. It is published as
+# binary wheels only -- no source distribution -- for CPython 3.8-3.14 (cp38..cp314) on macOS,
+# manylinux and Windows, so the interpreter needs a platform with a matching wheel. Instructions:
 # docs/COPT_SETUP.md
 #
 # Deliberately not written as a hard requirement here:
