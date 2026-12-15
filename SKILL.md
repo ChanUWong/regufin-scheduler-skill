@@ -154,7 +154,9 @@ is `examples/case-A/spec.json`. Two things bite:
     templates/  A-E templates (`.template.txt`) + KEYS.md, the key reference
     run_five_templates.py   the same five cases, from templates, in one command
     examples/   case-A/ case-B/ case-C/ case-D/   (each: spec.json README.md expected/{result.json,summary.md,run.out})
-    tests/      offline tests: validation, checker mutations, cost separation, packaging
+    tests/      offline tests: validation, checker mutations, cost separation, the weekly overtime cap
+                (through both gates), the outsourced completion day, four-term infeasibility billing,
+                partial statutory fees, template compilation, packaging
     docs/       INPUT_SCHEMA.md  LIMITATIONS.md  COPT_SETUP.md
 
 ## Tests
