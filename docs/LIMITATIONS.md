@@ -70,10 +70,26 @@ is the one computed from the returned schedule.
 ## 8. Scope of the model
 
 Multi-day horizons are supported by the model (day indices, calendar, per-day capacity), but all four
-shipped cases are a single day. Multi-day chaining, per-week overtime caps (`week_partition`) and document
-readiness are implemented upstream and vendored here; they are simply not exercised by any shipped case,
-so treat them as supported-but-not-demonstrated in this package. The same applies to the optional route
-surcharge and internal processing rate, with one exception: the four `examples/` cases state neither leaf,
+shipped cases are a single day. Multi-day chaining and document readiness are implemented upstream and
+vendored here; they are simply not exercised by any shipped case, so treat them as
+supported-but-not-demonstrated in this package.
+
+Per-week overtime caps are the exception, and the distinction is worth keeping straight: no shipped
+case declares one (measured: `overtime_cap_hours_per_week` appears in none of A–E), but the mechanism is
+not merely vendored — it is **enforced end to end and covered by tests**. A document that declares
+`calendar.week_partition` and `employees[].overtime_cap_hours_per_week` is accepted by both gates (the
+compiler gate `regufin/spec/validate` and the contract layer `regufin/validate`), the model adds a weekly
+row per employee (`regufin/model/optimizer.py:255`), and the checker re-derives the overtime of every day,
+aggregates it over the week the document itself assigns, and refuses an over-cap week by name — including
+a week whose every day is inside its own daily cap (`regufin/verify/checks.py:734`). The refusal is
+exercised through the product entry point, not only by calling the checker directly:
+`tests/test_review_fixes.py::WeeklyCapThroughTheGates` feeds `scripts/verify_result.py` a four-day
+10 h schedule against a 3 h weekly cap and requires `rc=1` with the week named. A declared cap whose week
+boundary cannot be read is reported as unenforceable, never as satisfied, and an infeasibility proof over
+such a document is withheld rather than claimed (`regufin/verify/infeasible.py`).
+
+The same applies to the optional route surcharge and internal processing rate, with one exception: the four
+`examples/` cases state neither leaf,
 so both are 0.00 there by construction, while `benchmark-five-cases/E/` states both and prices them —
 its optimum is `Z = 980.00 = 100.00 overtime + 600.00 outsourcing + 50.00 surcharge + 230.00 internal
 processing`, which is the one place in this package where the two optional terms are demonstrated on a
