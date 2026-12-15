@@ -1,0 +1,146 @@
+# ReguFin scheduling template -- the five-case benchmark's case E (Z = 980.00).
+#
+# Grammar: one `key = value` per line, `#` starts a comment, `[section]` opens a block.
+# Repeatable blocks are `[employee]`, `[task]`, `[route]`; a `[route]` names its task with `task = <id>`.
+# Every value below is stated literally: nothing is defaulted, nothing is inferred, no unit is guessed.
+
+[batch]
+spec_version = spec-0002
+schema_version = 0.1.0
+currency = HKD
+hours_unit = decimal_hours
+
+[planning_window]
+start_date = 2026-12-01
+end_date = 2026-12-01
+
+[calendar]
+working_weekdays = 1,2,3,4,5
+non_working_dates =
+
+[budget]
+approved_amount_hkd = 980.00
+
+[employee]
+employee_id = E1
+regular_hours_per_day = 8.0
+overtime_cap_hours = 2.0
+overtime_rate_hkd_per_hour = 100.00
+salary_hkd_per_period = 20000.00
+authorised = true
+eligible_task_ids = TA,TB,TC
+unavailable_dates =
+
+[task]
+task_id = TA
+client_id = C1
+duration_hours = 5.0
+ready_date = 2026-12-01
+deadline_date = 2026-12-01
+internal_cost_per_hour_hkd = 30.00
+outsourcing.permitted = false
+
+[task]
+task_id = TB
+client_id = C2
+duration_hours = 4.0
+ready_date = 2026-12-01
+deadline_date = 2026-12-01
+internal_cost_per_hour_hkd = 20.00
+outsourcing.permitted = false
+
+[task]
+task_id = TC
+client_id = C3
+duration_hours = 6.0
+ready_date = 2026-12-01
+deadline_date = 2026-12-01
+internal_cost_per_hour_hkd = 60.00
+outsourcing.permitted = true
+outsourcing.price_override_hkd = 600.00
+
+[route]
+task = TC
+route_id = R-C1
+provider_id = P1
+package_price_hkd = 500.00
+surcharge_hkd = 50.00
+intake_date = 2026-12-01
+promised_completion_date = 2026-12-01
+permitted = true
+
+[route]
+task = TC
+route_id = R-C2
+provider_id = P2
+package_price_hkd = 480.00
+surcharge_hkd = 120.00
+intake_date = 2026-12-01
+promised_completion_date = 2026-12-01
+permitted = true
+
+[source:RATE-TA]
+kind = instruction
+ref_id = RATE-TA
+locator = synthetic provenance for internal_cost_per_hour_hkd
+retrieved_at = 2026-12-08T18:00:00+08:00
+verification = verified
+
+[source:RATE-TB]
+kind = instruction
+ref_id = RATE-TB
+locator = synthetic provenance for internal_cost_per_hour_hkd
+retrieved_at = 2026-12-08T18:00:00+08:00
+verification = verified
+
+[source:RATE-TC]
+kind = instruction
+ref_id = RATE-TC
+locator = synthetic provenance for internal_cost_per_hour_hkd
+retrieved_at = 2026-12-08T18:00:00+08:00
+verification = verified
+
+[source:OVERRIDE-TC]
+kind = instruction
+ref_id = OVERRIDE-TC
+locator = synthetic provenance for price_override_hkd
+retrieved_at = 2026-12-08T18:00:00+08:00
+verification = verified
+
+[source:MGMT-TC]
+kind = instruction
+ref_id = MGMT-TC
+locator = management instruction: outsourcing approved for C3
+retrieved_at = 2026-12-08T18:00:00+08:00
+verification = verified
+
+[source:QUOTE-R-C1]
+kind = instruction
+ref_id = QUOTE-R-C1
+locator = provider quotation R-C1
+retrieved_at = 2026-12-08T18:00:00+08:00
+verification = verified
+
+[source:QUOTE-R-C2]
+kind = instruction
+ref_id = QUOTE-R-C2
+locator = provider quotation R-C2
+retrieved_at = 2026-12-08T18:00:00+08:00
+verification = verified
+
+[provenance]
+/tasks/0/internal_cost_per_hour_hkd = RATE-TA
+/tasks/1/internal_cost_per_hour_hkd = RATE-TB
+/tasks/2/internal_cost_per_hour_hkd = RATE-TC
+/tasks/2/outsourcing/price_override_hkd = OVERRIDE-TC
+/tasks/2/outsourcing/permitted = MGMT-TC
+/tasks/2/outsourcing/routes/0/permitted = QUOTE-R-C1
+/tasks/2/outsourcing/routes/0/package_price_hkd = QUOTE-R-C1
+/tasks/2/outsourcing/routes/0/surcharge_hkd = QUOTE-R-C1
+/tasks/2/outsourcing/routes/0/intake_date = QUOTE-R-C1
+/tasks/2/outsourcing/routes/0/promised_completion_date = QUOTE-R-C1
+/tasks/2/outsourcing/routes/1/permitted = QUOTE-R-C2
+/tasks/2/outsourcing/routes/1/package_price_hkd = QUOTE-R-C2
+/tasks/2/outsourcing/routes/1/surcharge_hkd = QUOTE-R-C2
+/tasks/2/outsourcing/routes/1/intake_date = QUOTE-R-C2
+/tasks/2/outsourcing/routes/1/promised_completion_date = QUOTE-R-C2

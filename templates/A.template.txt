@@ -1,0 +1,49 @@
+# ReguFin scheduling template -- the five-case benchmark's case A (Z = 400.00).
+#
+# Grammar: one `key = value` per line, `#` starts a comment, `[section]` opens a block.
+# Repeatable blocks are `[employee]`, `[task]`, `[route]`; a `[route]` names its task with `task = <id>`.
+# Every value below is stated literally: nothing is defaulted, nothing is inferred, no unit is guessed.
+# Key reference: `templates/KEYS.md`. This case's canonical document is `benchmark-five-cases/A/spec.json`.
+
+[batch]
+spec_version = spec-0001
+schema_version = 0.1.0
+currency = HKD
+hours_unit = decimal_hours
+
+[planning_window]
+start_date = 2026-12-01
+end_date = 2026-12-01
+
+[calendar]
+working_weekdays = 1,2,3,4,5
+non_working_dates =
+
+[budget]
+approved_amount_hkd = 1500.00
+
+[employee]
+employee_id = E1
+regular_hours_per_day = 8.0
+overtime_cap_hours = 2.0
+overtime_rate_hkd_per_hour = 200.00
+salary_hkd_per_period = 20000.00
+authorised = true
+eligible_task_ids = TA,TB
+unavailable_dates =
+
+[task]
+task_id = TA
+client_id = C1
+duration_hours = 6.0
+ready_date = 2026-12-01
+deadline_date = 2026-12-01
+outsourcing.permitted = false
+
+[task]
+task_id = TB
+client_id = C2
+duration_hours = 4.0
+ready_date = 2026-12-01
+deadline_date = 2026-12-01
+outsourcing.permitted = false

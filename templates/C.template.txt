@@ -1,0 +1,154 @@
+# ReguFin scheduling template -- the five-case benchmark's case C (Z = 500.00).
+#
+# Grammar: one `key = value` per line, `#` starts a comment, `[section]` opens a block.
+# Repeatable blocks are `[employee]`, `[task]`, `[route]`; a `[route]` names its task with `task = <id>`.
+# Every value below is stated literally: nothing is defaulted, nothing is inferred, no unit is guessed.
+# Key reference: `templates/KEYS.md`. This case's canonical document is `benchmark-five-cases/C/spec.json`.
+#
+# C is the only case besides E whose canonical document carries `_sources` entries: both packages are
+# permitted for outsourcing, and a permitted route needs a recorded approval basis (M-BLK-12). Ten
+# pointers are cited, one `[source:...]` block per distinct locator string, so the compiled document
+# reproduces the canonical one exactly -- including every locator.
+
+[batch]
+spec_version = spec-0001
+schema_version = 0.1.0
+currency = HKD
+hours_unit = decimal_hours
+
+[planning_window]
+start_date = 2026-12-01
+end_date = 2026-12-01
+
+[calendar]
+working_weekdays = 1,2,3,4,5
+non_working_dates =
+
+[budget]
+approved_amount_hkd = 1500.00
+
+[employee]
+employee_id = E1
+regular_hours_per_day = 8.0
+overtime_cap_hours = 2.0
+overtime_rate_hkd_per_hour = 200.00
+salary_hkd_per_period = 20000.00
+authorised = true
+eligible_task_ids = TA,TB
+unavailable_dates =
+
+[task]
+task_id = TA
+client_id = CLIENT-TA
+duration_hours = 10.0
+ready_date = 2026-12-01
+deadline_date = 2026-12-01
+outsourcing.permitted = true
+
+[route]
+task = TA
+route_id = R1
+provider_id = SYNTH-PROVIDER
+package_price_hkd = 500.00
+intake_date = 2026-12-01
+promised_completion_date = 2026-12-01
+permitted = true
+
+[task]
+task_id = TB
+client_id = CLIENT-TB
+duration_hours = 6.0
+ready_date = 2026-12-01
+deadline_date = 2026-12-01
+outsourcing.permitted = true
+
+[route]
+task = TB
+route_id = R2
+provider_id = SYNTH-PROVIDER
+package_price_hkd = 250.00
+intake_date = 2026-12-01
+promised_completion_date = 2026-12-01
+permitted = true
+
+[source:C0-PERMITTED]
+kind = instruction
+ref_id = SYNTH-CASE-C-0
+locator = Synthetic benchmark assumption: permitted
+retrieved_at = 2026-11-22T17:50:00+08:00
+verification = verified
+
+[source:C0-R0-PERMITTED]
+kind = instruction
+ref_id = SYNTH-CASE-C-0
+locator = Synthetic benchmark assumption: routes/0/permitted
+retrieved_at = 2026-11-22T17:50:00+08:00
+verification = verified
+
+[source:C0-R0-PRICE]
+kind = instruction
+ref_id = SYNTH-CASE-C-0
+locator = Synthetic benchmark assumption: routes/0/package_price_hkd
+retrieved_at = 2026-11-22T17:50:00+08:00
+verification = verified
+
+[source:C0-R0-INTAKE]
+kind = instruction
+ref_id = SYNTH-CASE-C-0
+locator = Synthetic benchmark assumption: routes/0/intake_date
+retrieved_at = 2026-11-22T17:50:00+08:00
+verification = verified
+
+[source:C0-R0-PROMISED]
+kind = instruction
+ref_id = SYNTH-CASE-C-0
+locator = Synthetic benchmark assumption: routes/0/promised_completion_date
+retrieved_at = 2026-11-22T17:50:00+08:00
+verification = verified
+
+[source:C1-PERMITTED]
+kind = instruction
+ref_id = SYNTH-CASE-C-1
+locator = Synthetic benchmark assumption: permitted
+retrieved_at = 2026-11-22T17:50:00+08:00
+verification = verified
+
+[source:C1-R0-PERMITTED]
+kind = instruction
+ref_id = SYNTH-CASE-C-1
+locator = Synthetic benchmark assumption: routes/0/permitted
+retrieved_at = 2026-11-22T17:50:00+08:00
+verification = verified
+
+[source:C1-R0-PRICE]
+kind = instruction
+ref_id = SYNTH-CASE-C-1
+locator = Synthetic benchmark assumption: routes/0/package_price_hkd
+retrieved_at = 2026-11-22T17:50:00+08:00
+verification = verified
+
+[source:C1-R0-INTAKE]
+kind = instruction
+ref_id = SYNTH-CASE-C-1
+locator = Synthetic benchmark assumption: routes/0/intake_date
+retrieved_at = 2026-11-22T17:50:00+08:00
+verification = verified
+
+[source:C1-R0-PROMISED]
+kind = instruction
+ref_id = SYNTH-CASE-C-1
+locator = Synthetic benchmark assumption: routes/0/promised_completion_date
+retrieved_at = 2026-11-22T17:50:00+08:00
+verification = verified
+
+[provenance]
+/tasks/0/outsourcing/permitted = C0-PERMITTED
+/tasks/0/outsourcing/routes/0/permitted = C0-R0-PERMITTED
+/tasks/0/outsourcing/routes/0/package_price_hkd = C0-R0-PRICE
+/tasks/0/outsourcing/routes/0/intake_date = C0-R0-INTAKE
+/tasks/0/outsourcing/routes/0/promised_completion_date = C0-R0-PROMISED
+/tasks/1/outsourcing/permitted = C1-PERMITTED
+/tasks/1/outsourcing/routes/0/permitted = C1-R0-PERMITTED
+/tasks/1/outsourcing/routes/0/package_price_hkd = C1-R0-PRICE
+/tasks/1/outsourcing/routes/0/intake_date = C1-R0-INTAKE
+/tasks/1/outsourcing/routes/0/promised_completion_date = C1-R0-PROMISED

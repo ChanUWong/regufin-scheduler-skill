@@ -74,6 +74,44 @@ Four cases ship, and they are the four cases the ReguFin-Agent final report eval
 `case-D` is a negative control, not a failure: there is no schedule to verify, so 11 checks do not run and
 no `PASS` is claimed. Read `examples/case-D/README.md` before quoting anything from it.
 
+## Template input (a readable alternative to writing JSON)
+
+`templates/A.template.txt` … `templates/E.template.txt` compile **deterministically** into the same
+specification documents the JSON path consumes — no model, no network, standard library only. JSON input
+is unchanged and still supported; the two paths ship side by side.
+
+    # one command for all five cases: compile -> validate -> confirm -> solve -> verify -> summarise
+    python3 run_five_templates.py --repo . --out <fresh directory>
+
+    # one case, by hand (the first two lines need no COPT)
+    python3 -m regufin.template templates/A.template.txt --out A.json
+    python3 scripts/validate_input.py A.json
+
+Grammar, in full — one `key = value` per line, `#` starts a comment:
+
+| form | meaning |
+|---|---|
+| `[batch]` `[planning_window]` `[calendar]` `[budget]` | single sections, at most one each |
+| `[employee]` `[task]` `[route]` | repeatable; a `[route]` names its task with `task = <task_id>` |
+| `key = value` | a list key may be written `key =` for the empty list |
+| `[source:NAME]` … `[provenance]` | a citation and the pointers that cite it (omit them and the document carries `_sources: {}`) |
+
+Key-by-key reference: `templates/KEYS.md`. A refusal is a result, not a half-written file: exit 2, a
+`file:line`, and the JSON Pointer the missing value would have occupied.
+
+| template | measured |
+|---|---|
+| `A` | `Z = 400.00` (overtime 400.00) |
+| `B` | `Z = 400.00` (overtime 400.00) |
+| `C` | `Z = 500.00` (outsourcing 500.00) |
+| `D` | exit 3 `INFEASIBLE_PROVEN`, no schedule, checker `UNCHECKED` — a negative control, not a failure |
+| `E` | `Z = 980.00 = 100.00 + 600.00 + 50.00 + 230.00` |
+
+A template emits `status: "draft"` only: no `confirmed_by`, no `confirmed_at`, no `content_hash`. Confirming
+is a separate step (status → `confirmed_by` → `confirmed_at` → `content_hash` last, over the final bytes),
+which is why `validate_document` refuses a freshly compiled draft for `BLK-01`/`M-BLK-09` and for nothing
+else. `run_five_templates.py` does that step deterministically and prints every case's exit code.
+
 ## Read the exit codes, not the prose
 
 `scripts/solve.py`
@@ -109,14 +147,16 @@ is `examples/case-A/spec.json`. Two things bite:
 
     SKILL.md README.md LICENSE ATTRIBUTION.md requirements.txt .gitignore
     scripts/    validate_input.py  solve.py  verify_result.py  summarise.py
-    regufin/    vendored core: spec/ validate/ verify/ model/ baseline/   (no LLM, no runtime)
+    regufin/    vendored core: spec/ validate/ verify/ model/ baseline/ template/   (no LLM, no runtime)
+    templates/  A-E templates (`.template.txt`) + KEYS.md, the key reference
+    run_five_templates.py   the same five cases, from templates, in one command
     examples/   case-A/ case-B/ case-C/ case-D/   (each: spec.json README.md expected/{result.json,summary.md,run.out})
     tests/      offline tests: validation, checker mutations, cost separation, packaging
     docs/       INPUT_SCHEMA.md  LIMITATIONS.md  COPT_SETUP.md
 
 ## Tests
 
-    python3 -m unittest discover -s tests -v      # 43 tests, no COPT, no network
+    python3 -m unittest discover -s tests -v      # 60 tests, no COPT, no network
 
 ## Limits, stated up front
 

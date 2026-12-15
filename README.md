@@ -37,6 +37,15 @@ python3 scripts/summarise.py result.json --markdown
 
 Expected artefacts for the walkthrough case live in `examples/case-A/expected/`.
 
+The same chain also runs from a **template** instead of a JSON file — a line-oriented input that compiles
+deterministically into exactly the document above (see *Template input* below):
+
+```bash
+# stdlib only — compile one template, and run all five end to end (the run needs COPT)
+python3 -m regufin.template templates/A.template.txt --out A.json
+python3 run_five_templates.py --repo . --out <fresh directory>
+```
+
 ## What the examples show
 
 The four shipped cases are the four cases the ReguFin-Agent final report evaluates. They are the same
@@ -87,6 +96,57 @@ Reproduce the benchmark with `python3 run_five_cases.py --cases-dir benchmark-fi
 (add `--offline-only` to skip the solver and validate the archived `E/copt.json`); the figures, their
 sources, the honesty statements and the provenance hashes are in `benchmark-five-cases/README.md`.
 
+## Template input: a readable front end to the same JSON
+
+`templates/` holds a **second input path**. A line-oriented template is compiled *deterministically* into
+exactly the specification document the JSON path consumes — no model, no network, no paid service, standard
+library only — and then the same four scripts run on it, unchanged. Nothing downstream knows where the
+document came from, and `run_five_cases.py` / `benchmark-five-cases/` are untouched: **JSON input still
+works exactly as before**, both paths ship side by side.
+
+    # one command, five cases: compile -> validate -> confirm -> solve -> verify -> summarise
+    python3 run_five_templates.py --repo . --out <fresh directory>
+
+    # or one case at a time, by hand (this pair needs no COPT)
+    python3 -m regufin.template templates/A.template.txt --out A.json
+    python3 scripts/validate_input.py A.json
+
+The grammar is the whole grammar (`templates/KEYS.md` is the key-by-key reference):
+
+| form | meaning |
+|---|---|
+| `# comment` | `#` starts a comment anywhere on the line |
+| `[batch]` `[planning_window]` `[calendar]` `[budget]` | single sections, at most one each |
+| `[employee]` `[task]` `[route]` | repeatable blocks; a `[route]` names its task with `task = <task_id>` |
+| `key = value` | one key per line; a *list* key may be written `key =` for the empty list |
+| `[source:NAME]` … `[provenance]` | a citation, and the JSON Pointers that cite it (optional: with no such block the document carries `_sources: {}`) |
+| unknown key, duplicate key, missing required value | refused: exit 2, a `file:line` and the JSON Pointer the value would have occupied — and **nothing is written** |
+
+Five templates ship, one per benchmark case, each compiling to that case's canonical specification:
+
+| template | case | measured by `run_five_templates.py` |
+|---|---|---|
+| `templates/A.template.txt` | A | `OPTIMAL_PROVEN`, **Z = 400.00** (overtime 400.00) |
+| `templates/B.template.txt` | B | `OPTIMAL_PROVEN`, **Z = 400.00** (overtime 400.00, all on the 100/h employee) |
+| `templates/C.template.txt` | C | `OPTIMAL_PROVEN`, **Z = 500.00** (outsource the 10 h package) |
+| `templates/D.template.txt` | D | **no schedule**: exit 3 `INFEASIBLE_PROVEN`, checker `UNCHECKED` (never `PASS`) |
+| `templates/E.template.txt` | E | `OPTIMAL_PROVEN`, **Z = 980.00 = 100.00 + 600.00 + 50.00 + 230.00** |
+
+Three properties of the compile step are worth stating, because they are the reason it can be trusted:
+
+* a template emits **`status: "draft"`** and never `confirmed_by`, `confirmed_at` or `content_hash`.
+  Confirmation is a separate, explicit step; the runner performs it deterministically and takes the hash
+  **last**, over the final bytes (`status` → `confirmed_by` → `confirmed_at` → `content_hash`).
+* `regufin.validate.validate_document` therefore refuses a freshly compiled draft — for exactly the two
+  confirmation rules (`BLK-01`, `M-BLK-09`) and no others. That is the designed outcome, and
+  `tests/test_template_interface.py` asserts that *only* those two fire: anything else would mean the
+  compiled body itself is wrong.
+* A–D compile to their canonical documents field for field (the runner reports the diff count; it is 0).
+  E's template states one quotation block per route and cites it from five pointers, so **10 citation
+  `locator` strings** read shorter than the canonical per-pointer ones. No cost, date, identifier or
+  array length differs, the runner prints every accepted path, and any difference outside
+  `_sources/…/locator` fails the run.
+
 ## Honesty statements
 
 * The examples are **synthetic**. No client data, no real filing, no real person.
@@ -120,13 +180,16 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 | path | what |
 |---|---|
 | `SKILL.md` | usage-oriented skill description (commands, exit codes) |
-| `regufin/` | vendored non-LLM core: `spec/`, `validate/`, `verify/`, `model/`, `baseline/` |
+| `regufin/` | vendored non-LLM core: `spec/`, `validate/`, `verify/`, `model/`, `baseline/`, and the `template/` compiler |
 | `scripts/` | four entry points (validate, solve, verify, summarise) |
 | `examples/case-A/` | the walkthrough case: overtime against two approved routes, `Z = 400.00` |
 | `examples/case-B/` | limited regular capacity on two employees with different overtime rates, `Z = 400.00` |
 | `examples/case-C/` | two packages competing for one employee's day, global optimum `Z = 500.00` |
 | `examples/case-D/` | zero approved incremental budget: `INFEASIBLE_PROVEN`, exit 3, no schedule |
 | `benchmark-five-cases/` | the five-case benchmark A-E with one full run's output stored beside each specification; `E/` is the archived `examples/case-03`, `Z = 980.00` with all four cost terms priced |
-| `run_five_cases.py` | driver for the five-case benchmark (fresh `--out` required; `--offline-only` needs no licence) |
-| `tests/` | 47 offline tests (validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, portability) |
+| `run_five_cases.py` | driver for the five-case benchmark from **JSON** (fresh `--out` required; `--offline-only` needs no licence) |
+| `templates/` | the five line-oriented templates `A`–`E` and the key reference `KEYS.md` |
+| `regufin/template/` | the deterministic compiler behind `templates/` (no LLM, no network) |
+| `run_five_templates.py` | driver for the same five cases from **templates**: compile → validate → confirm → solve → verify → summarise |
+| `tests/` | 60 offline tests (validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, template compilation and refusals, portability) |
 | `docs/` | input schema, limitations, COPT setup |
