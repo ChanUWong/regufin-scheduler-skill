@@ -1162,7 +1162,7 @@ class Checker(object):
                     measured=money(reported_residual),
                     limit=money(expected_residual),
                 )
-        # 6b. AUD-2 (v1.0.2): the two money lines that sit OUTSIDE Z are reported figures too. Until this
+        # 6b. AUD-2 (v1.0.1): the two money lines that sit OUTSIDE Z are reported figures too. Until this
         # round they were never recomputed, so a record could understate the statutory-fee subtotal from
         # 210.00 to 1.00 -- or the committed salary from 20,000.00 to 1.00, or the salary count from 1 to 99 --
         # and still come back PASS with no failure at all. Nothing below enters `incremental`: these are not
@@ -1186,7 +1186,7 @@ class Checker(object):
                 )
 
     # -- the two reporting lines that sit outside Z -------------------------------------------------
-    # AUD-2 (v1.0.2). `check_cost` reconciled every figure inside Z and then stopped, so
+    # AUD-2 (v1.0.1). `check_cost` reconciled every figure inside Z and then stopped, so
     # `cost_report.fixed_statutory_filing_fees` and `cost_report.committed_salary` were asserted figures that
     # nothing compared with the specification: 210.00 -> 1.00 on the fee subtotal, or 20,000.00 -> 1.00 on the
     # salary, verified as PASS with `failures: none`. Both lines are reconciled here against a recomputation,

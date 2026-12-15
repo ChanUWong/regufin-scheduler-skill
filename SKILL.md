@@ -9,6 +9,9 @@ Turn one *scheduling specification* (JSON) into a cost-minimal schedule, then ve
 independently. The optimiser and the checker share no code: the checker re-derives dates, load,
 overtime and cost from the specification and compares them with what the solver reported.
 
+**Release v1.0.1.** 139 tests pass with COPT, 133 without it (6 stated skips); the five benchmark cases are
+A 400.00, B 400.00, C 500.00, D `INFEASIBLE_PROVEN`, E 980.00.
+
 ## What it optimises
 
     Z = incremental overtime cost + approved outsourcing cost + route surcharge + internal processing cost
@@ -162,7 +165,7 @@ is `examples/case-A/spec.json`. Two things bite:
 ## Tests
 
     python3 -m unittest discover -s tests -v      # 139 tests, rc 0, no COPT, no network
-                                                  # without coptpy: OK (skipped=5), stated not hidden
+                                                  # without coptpy: OK (skipped=6), stated not hidden
 
 The 5 that need `coptpy` live in `PartialStatutoryFees` (they call `regufin.model.optimizer`, which imports
 it); the other 93 run everywhere. The skip is reported by the runner, never counted as a pass.

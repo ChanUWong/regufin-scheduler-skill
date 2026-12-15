@@ -2,10 +2,10 @@
 
 COPT (Cardinal Optimizer) is **proprietary commercial software**. It is **not** distributed with this
 skill: no wheel, no binary, no licence file, no key. `scripts/solve.py` is the only entry point that
-needs it; validating, verifying, summarising and 133 of the 139 tests run without it. The other 5
+needs it; validating, verifying, summarising and 133 of the 139 tests run without it. The other 6
 (`tests/test_review_fixes.py::PartialStatutoryFees`) import `regufin.model.optimizer`, which imports
 `coptpy` at module import, so in an interpreter without it they are reported **skipped** — `OK
-(skipped=5)`, rc 0 — never silently counted as passing.
+(skipped=6)`, rc 0 — never silently counted as passing.
 
 ## 1. What you need
 

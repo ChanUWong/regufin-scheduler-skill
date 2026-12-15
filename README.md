@@ -17,6 +17,19 @@ returns for local private companies with share capital) and
 It is packaging work, not a new product: the mathematical and financial definitions are the upstream
 project's, unmodified (see `ATTRIBUTION.md`).
 
+## Release
+
+**v1.0.1** is the official release of this package. Everything verified after the previous v1.0.1 candidate is
+included in it — the reconciliation of the two money lines that sit outside Z, the numeric precision at the
+record's emit boundary, and the boundary tests for the six hard constraints — so the tag names one verified
+tree rather than a sequence of fixes.
+
+* 139 tests pass with COPT; 133 pass without it, with 6 intentional skips, stated never hidden.
+* The five benchmark cases are unchanged: A 400.00, B 400.00, C 500.00, D `INFEASIBLE_PROVEN` (checker
+  `UNCHECKED`, as a proof of infeasibility must be), E 980.00 = 100.00 + 600.00 + 50.00 + 230.00.
+* `Z`, the model, the schema and the benchmark inputs are the same as before; only verification coverage and
+  the published precision of derived figures changed.
+
 ## Built on openJiuwen
 
 Developed and executed with **WorkSwarm / JiuwenSwarm**, the multi-agent platform used in the
@@ -25,8 +38,9 @@ course: https://github.com/openJiuwen-ai
 ## Quickstart
 
 ```bash
-# stdlib only — no COPT needed. 139 tests; without coptpy the runner prints OK (skipped=5), the 5 being
-# the statutory-fee tests that import regufin.model.optimizer (which imports coptpy). Skips are stated.
+# stdlib only — no COPT needed. 139 tests; without coptpy the runner prints OK (skipped=6): 5 statutory-fee
+# tests that import regufin.model.optimizer (which imports coptpy) and the fractional-hour round trip, which
+# solves. Skips are stated, never counted as passes.
 python3 scripts/validate_input.py examples/case-A/spec.json
 python3 -m unittest discover -s tests -v
 
@@ -232,5 +246,5 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 | `templates/` | the five line-oriented templates `A`–`E` and the key reference `KEYS.md` |
 | `regufin/template/` | the deterministic compiler behind `templates/` (no LLM, no network) |
 | `run_five_templates.py` | driver for the same five cases from **templates**: compile → validate → confirm → solve → verify → summarise |
-| `tests/` | 98 offline tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, the weekly overtime cap through both gates, the outsourced completion day, four-term infeasibility billing, partial statutory fees, template compilation and refusals, portability. 93 of them also run in an interpreter **without** `coptpy`; the remaining 5 (`PartialStatutoryFees`, which exercises `regufin.model.optimizer`) are then reported as skipped — `OK (skipped=5)`, stated, never silently counted as passing |
+| `tests/` | 139 tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, the weekly overtime cap through both gates, the outsourced completion day, four-term infeasibility billing, partial statutory fees, the two outside-Z money lines, the six hard constraints at their exact limit and one step either side, template compilation and refusals, portability. 133 of them also run in an interpreter **without** `coptpy`; the remaining 6 — `PartialStatutoryFees` and the fractional-hour round trip, which exercise `regufin.model.optimizer` — are then reported as skipped: `OK (skipped=6)`, stated, never silently counted as passing |
 | `docs/` | input schema, limitations, COPT setup |
