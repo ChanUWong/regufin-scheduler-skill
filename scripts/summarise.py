@@ -46,6 +46,7 @@ def collect(payload):
     incremental = report.get("incremental_scheduling_cost") or {}
     salary = report.get("committed_salary") or {}
     fees = report.get("fixed_statutory_filing_fees") or {}
+    coverage = fees.get("coverage") or {}
     rows = {
         "objective_total": money(incremental.get("objective_total_hkd")),
         "overtime_total": money(incremental.get("overtime_total_hkd")),
@@ -57,7 +58,15 @@ def collect(payload):
         "committed_salary": money(salary.get("amount_hkd")),
         "salary_supplied_by": salary.get("employee_count_with_supplied_salary"),
         "statutory_fees": money(fees.get("amount_hkd")),
+        # FT-17 item D: the partial-information fields. `statutory_fees` above is the COMPLETE total and is
+        # None whenever any task's fee is missing; the subtotal is reported separately and never promoted to
+        # a total, so a partial figure can never be read as the whole bill.
+        "fees_subtotal": money(fees.get("supplied_subtotal_hkd")),
+        "fees_complete_state": fees.get("complete_total_state") or UNCHECKED,
+        "fees_supplied_tasks": fees.get("tasks_with_supplied_fee"),
         "fees_unsupplied_tasks": fees.get("tasks_with_unsupplied_fee"),
+        "fees_unsupplied_ids": fees.get("tasks_with_unsupplied_fee_ids") or [],
+        "fees_coverage": coverage.get("text"),
         "budget": money(report.get("budget_hkd")),
         "residual": money(report.get("residual_budget_hkd")),
         "status": (payload.get("status") or UNCHECKED),
@@ -65,6 +74,21 @@ def collect(payload):
     if rows["objective_total"] is None:
         rows["objective_total"] = UNCHECKED
     return rows
+
+
+def fees_detail(rows):
+    """The one line that makes a partial statutory total impossible to mistake for a complete one."""
+    if rows["fees_complete_state"] == "SUPPLIED":
+        return "%s  (unchanged; not in Z; not a saving)" % rows["statutory_fees"]
+    missing = rows["fees_unsupplied_ids"] or []
+    detail = "  (complete total %s: %s, subtotal %s%s; not totalled as 0)" % (
+        UNCHECKED,
+        rows["fees_coverage"] or UNCHECKED,
+        rows["fees_subtotal"] if rows["fees_subtotal"] is not None else UNCHECKED,
+        "; missing fee for %s" % ", ".join(str(task) for task in missing) if missing
+        else "; missing fee for %s task(s)" % rows["fees_unsupplied_tasks"],
+    )
+    return "%s%s" % (UNCHECKED, detail)
 
 
 def extra_terms(rows):
@@ -89,8 +113,7 @@ def as_text(rows):
     lines.append("  committed salaries            : %s  (unchanged; not in Z; not a saving; supplied for %s employee(s))"
                  % (rows["committed_salary"] or UNCHECKED, rows["salary_supplied_by"]))
     if rows["statutory_fees"] is None:
-        lines.append("  fixed statutory filing fees   : %s  (no fee supplied for %s task(s); not totalled as 0)"
-                     % (UNCHECKED, rows["fees_unsupplied_tasks"]))
+        lines.append("  fixed statutory filing fees   : %s" % fees_detail(rows))
     else:
         lines.append("  fixed statutory filing fees   : %s  (unchanged; not in Z; not a saving)"
                      % rows["statutory_fees"])
@@ -112,8 +135,13 @@ def as_markdown(rows):
         "|   internal processing (optional leaf) | %s | yes |" % (rows["internal_total"] or "not stated"),
         "| committed salaries (unchanged) | %s | **no** |"
         % (rows["committed_salary"] or UNCHECKED),
-        "| fixed statutory filing fees (unchanged) | %s | **no** |"
+        "| fixed statutory filing fees (complete total) | %s | **no** |"
         % (rows["statutory_fees"] or UNCHECKED),
+        "|   supplied subtotal / coverage | %s / %s | **no** |"
+        % (rows["fees_subtotal"] if rows["fees_subtotal"] is not None else "not stated",
+           rows["fees_coverage"] or "not stated"),
+        "|   tasks with no fee supplied | %s | n/a |"
+        % (", ".join(str(task) for task in rows["fees_unsupplied_ids"]) or "none"),
         "| budget | %s | n/a |" % (rows["budget"] or UNCHECKED),
         "| residual budget | %s | n/a |" % (rows["residual"] or UNCHECKED),
         "",

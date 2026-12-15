@@ -361,8 +361,11 @@ class Checker(object):
                     ready_check = (entry.intake_date, task.ready, "intake_date")
                     deadline_check = (entry.completion_date, task.deadline, "promised_completion_date")
                 dated += 1
-                # C: nothing is prepared before its inputs exist
-                if ready_check[0] < ready_check[1]:
+                # C: nothing is prepared before its inputs exist. An ABSENT date is not compared: an
+                # outsourced record that omits `intake_date`/`promised_completion_date` has nothing to
+                # compare, and `check_outsourcing` reports the missing field as the E finding it is. Before
+                # FT-17 this raised TypeError out of `check_dates`, turning a verdict into a traceback.
+                if ready_check[0] is not None and ready_check[0] < ready_check[1]:
                     self._fail(
                         "C",
                         "task %s: %s %s precedes ready_date %s by %d day(s): the documents do not exist yet"
@@ -379,8 +382,8 @@ class Checker(object):
                         measured=ready_check[0].isoformat(),
                         limit=">= %s" % ready_check[1].isoformat(),
                     )
-                # B: the deadline stands
-                if deadline_check[0] > deadline_check[1]:
+                # B: the deadline stands (same absence rule as C above)
+                if deadline_check[0] is not None and deadline_check[0] > deadline_check[1]:
                     self._fail(
                         "B",
                         "task %s: %s %s is %d day(s) past deadline_date %s"
@@ -668,6 +671,74 @@ class Checker(object):
                     limit="rate required when the cap is positive",
                 )
 
+        # -- F (RF-4A-030): the WEEKLY overtime cap, from the same recomputed hours --------------------
+        # A daily cap that is satisfied says nothing about a week: 2 h every day is 10 h in a five-day week
+        # against a 6 h weekly cap. The aggregation below is over `minimal_overtime` of the hours this checker
+        # re-derived from the schedule, and the week each date belongs to is the document's own
+        # `calendar.week_partition` -- never an inferred ISO week. A declared cap whose week cannot be located
+        # is reported as unenforceable rather than assumed satisfied.
+        for employee_id in sorted(self.parameters.employees):
+            employee = self.parameters.employee(employee_id)
+            if employee.cap_week is None:
+                continue
+            if employee.cap_week < 0:
+                self._fail(
+                    "F",
+                    "employee %s declares overtime_cap_hours_per_week %s: a negative cap is not a cap"
+                    % (employee_id, money(employee.cap_week)),
+                    employee=employee_id,
+                    measured=money(employee.cap_week),
+                    limit=">= 0 h",
+                )
+            booked = sorted(day for (who, day) in totals if who == employee_id)
+            if not booked:
+                continue
+            problem = self.parameters.calendar.week_problem
+            if problem is not None:
+                self._fail(
+                    "F",
+                    "employee %s declares overtime_cap_hours_per_week %s, but the week boundary cannot be read "
+                    "(%s): the weekly cap cannot be enforced on %d booked day(s), so it is not treated as "
+                    "satisfied" % (employee_id, money(employee.cap_week), problem, len(booked)),
+                    employee=employee_id,
+                    measured="%s h per week" % money(employee.cap_week),
+                    limit="a readable /calendar/week_partition",
+                )
+                continue
+            per_week = {}
+            for day in booked:
+                week = self.parameters.calendar.week_of(day)
+                if week is None:
+                    self._fail(
+                        "F",
+                        "employee %s works on %s, which /calendar/week_partition does not place in any week, so "
+                        "the weekly overtime cap %s cannot be totalled"
+                        % (employee_id, day.isoformat(), money(employee.cap_week)),
+                        employee=employee_id,
+                        day=day,
+                        measured="no week",
+                        limit="a week id from /calendar/week_partition",
+                    )
+                    continue
+                overtime = minimal_overtime(totals[(employee_id, day)], employee.regular)
+                if overtime != 0:
+                    per_week[week] = per_week.get(week, Decimal(0)) + overtime
+            for week in sorted(per_week):
+                total = per_week[week]
+                if total > employee.cap_week:
+                    days = sorted(
+                        day.isoformat() for day in booked if self.parameters.calendar.week_of(day) == week
+                    )
+                    self._fail(
+                        "F",
+                        "employee %s in week %s: overtime %s h over %s exceeds overtime_cap_hours_per_week %s "
+                        "(each day is inside its own cap; the week is not)"
+                        % (employee_id, week, money(total), ", ".join(days), money(employee.cap_week)),
+                        employee=employee_id,
+                        measured="%s h" % money(total),
+                        limit="<= %s h per week" % money(employee.cap_week),
+                    )
+
     # -- E (outsourced leg): permissions and routes ------------------------------------------------
     def check_outsourcing(self) -> None:
         for entry in self.candidate.assignments:
@@ -704,13 +775,72 @@ class Checker(object):
                     limit="permitted=true",
                 )
             if entry.price is not None and entry.price != route.price:
+                # D-188: a stated `price_override_hkd` **replaces** the list price, so a record may state
+                # either figure and still be telling the truth; it may not invent a third one, and the
+                # recomputation below bills the effective price only (never list + override).
+                allowed = {route.price, task.effective_price(route)}
+                if entry.price not in allowed:
+                    self._fail(
+                        "E",
+                        "task %s: schedule prices route %s at %s but the approved quotation is %s"
+                        % (task.id, route.id, money(entry.price), money(route.price)),
+                        task=task.id,
+                        measured=money(entry.price),
+                        limit=money(route.price),
+                    )
+            # A: the completion day of an outsourced package is not free text. It is the date the approved
+            # route promised, so a record that invents one (`promised_completion_date` earlier than the
+            # quotation, or no date at all) is refused instead of being believed. Only the route actually
+            # selected is consulted, and only its own spec: nothing here is derived from the solver.
+            if entry.completion_date is None:
                 self._fail(
                     "E",
-                    "task %s: schedule prices route %s at %s but the approved quotation is %s"
-                    % (task.id, route.id, money(entry.price), money(route.price)),
+                    "task %s: outsourced via route %s but the schedule states no promised_completion_date, so "
+                    "the completion day cannot be checked against the approved route's %s"
+                    % (task.id, route.id, route.completion.isoformat()),
                     task=task.id,
-                    measured=money(entry.price),
-                    limit=money(route.price),
+                    measured="no promised_completion_date",
+                    limit=route.completion.isoformat(),
+                )
+            elif entry.completion_date != route.completion:
+                self._fail(
+                    "E",
+                    "task %s: schedule promises completion on %s via route %s, but that route's approved "
+                    "promised_completion_date is %s (%s)"
+                    % (
+                        task.id,
+                        entry.completion_date.isoformat(),
+                        route.id,
+                        route.completion.isoformat(),
+                        "an unsupported earlier date" if entry.completion_date < route.completion
+                        else "later than the quotation promises",
+                    ),
+                    task=task.id,
+                    measured=entry.completion_date.isoformat(),
+                    limit=route.completion.isoformat(),
+                )
+            if entry.completion_date is not None and entry.intake_date is not None and entry.completion_date < entry.intake_date:
+                self._fail(
+                    "E",
+                    "task %s: completion %s precedes intake %s via route %s: the record contradicts itself"
+                    % (
+                        task.id,
+                        entry.completion_date.isoformat(),
+                        entry.intake_date.isoformat(),
+                        route.id,
+                    ),
+                    task=task.id,
+                    measured=entry.completion_date.isoformat(),
+                    limit=">= intake %s" % entry.intake_date.isoformat(),
+                )
+            if entry.intake_date is not None and entry.intake_date != route.intake:
+                self._fail(
+                    "E",
+                    "task %s: schedule hands over on %s via route %s, but the approved route's intake_date is %s"
+                    % (task.id, entry.intake_date.isoformat(), route.id, route.intake.isoformat()),
+                    task=task.id,
+                    measured=entry.intake_date.isoformat(),
+                    limit=route.intake.isoformat(),
                 )
 
     # -- TIGHTNESS and the cost recomputation ------------------------------------------------------

@@ -819,7 +819,9 @@ def _declared_leaves(spec: AdaptedSpec) -> Dict[str, int]:
 def _cost_report(spec: AdaptedSpec, recomputed: Optional[Dict[str, Any]], note: Optional[str]):
     """Three reporting lines, never merged (§6.3) -- and no saving attributed to scheduling."""
     salaries = [D(e.salary_hkd_per_period) for e in spec.employees if e.salary_hkd_per_period is not None]
-    fees = [D(t.statutory_filing_fee_hkd) for t in spec.tasks if t.statutory_filing_fee_hkd is not None]
+    fees_with = [t for t in spec.tasks if t.statutory_filing_fee_hkd is not None]
+    fees_without = [t for t in spec.tasks if t.statutory_filing_fee_hkd is None]
+    fees_subtotal = sum((D(t.statutory_filing_fee_hkd) for t in fees_with), Decimal("0"))
     report: Dict[str, Any] = {
         "committed_salary": {
             "amount_hkd": (float(sum(salaries, Decimal("0"))) if salaries else None),
@@ -828,12 +830,26 @@ def _cost_report(spec: AdaptedSpec, recomputed: Optional[Dict[str, Any]], note: 
                          "scheduling (MODEL_NOTE §6.2)",
         },
         "fixed_statutory_filing_fees": {
-            "amount_hkd": (float(sum(fees, Decimal("0"))) if fees else None),
-            "tasks_with_supplied_fee": len(fees),
-            "tasks_with_unsupplied_fee": len(spec.tasks) - len(fees),
+            # FT-17 item D: partial information is reported AS partial. The subtotal of what the document
+            # supplied is always shown, the tasks whose fee is missing are named, the coverage is stated, and
+            # the COMPLETE total stays UNCHECKED. A fee nobody supplied is never counted as 0 -- that would
+            # silently claim "no fee applies" -- so `amount_hkd` is None whenever one task is missing.
+            "amount_hkd": (float(fees_subtotal) if fees_with and not fees_without else None),
+            "complete_total_state": ("SUPPLIED" if not fees_without else "UNCHECKED"),
+            "supplied_subtotal_hkd": float(fees_subtotal),
+            "tasks_with_supplied_fee": len(fees_with),
+            "tasks_with_unsupplied_fee": len(fees_without),
+            "tasks_with_unsupplied_fee_ids": [t.task_id for t in fees_without],
+            "coverage": {
+                "tasks_total": len(spec.tasks),
+                "tasks_with_supplied_fee": len(fees_with),
+                "text": "%d of %d task(s) supplied" % (len(fees_with), len(spec.tasks)),
+            },
             "treatment": "fixed per filing, non-differential; not in Z, not a saving.  Where no fee "
                          "was supplied the value stays UNVERIFIED and is not totalled as zero (R4 / "
-                         "owner decision P-3)",
+                         "owner decision P-3). Where SOME were supplied, `supplied_subtotal_hkd` is the "
+                         "subtotal of those and `amount_hkd` remains null with "
+                         "`complete_total_state: UNCHECKED` (FT-17 item D)",
         },
         "incremental_scheduling_cost": {
             "objective_total_hkd": (recomputed or {}).get("objective_total_hkd"),

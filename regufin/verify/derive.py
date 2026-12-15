@@ -66,6 +66,51 @@ class Calendar(object):
                 self.days.append(cursor)
             cursor += timedelta(days=1)
         self.index: Dict[date, int] = dict((day, position) for position, day in enumerate(self.days, start=1))
+        # RF-4A-030: the week boundary is an INPUT (`calendar.week_partition`), never inferred. No ISO week,
+        # no Monday start, no 7-day slide: a day the document does not place in a week has NO week, and
+        # `week_problem` names why the partition as a whole cannot be used. A weekly overtime cap that
+        # cannot be located is reported as unenforceable, never silently satisfied.
+        self.week_of_day: Dict[date, str] = {}
+        self.week_ids: List[str] = []
+        self.week_problem: Optional[str] = None
+        self._read_week_partition(calendar.get("week_partition"))
+
+    def _read_week_partition(self, entries) -> None:
+        if entries is None:
+            self.week_problem = "no /calendar/week_partition was supplied"
+            return
+        if not isinstance(entries, list):
+            self.week_problem = "/calendar/week_partition is not an array"
+            return
+        if not entries:
+            self.week_problem = "/calendar/week_partition is empty"
+            return
+        for position, entry in enumerate(entries):
+            where = "/calendar/week_partition/%d" % position
+            if not isinstance(entry, dict):
+                self.week_problem = "%s is not an object" % where
+                return
+            week_id = entry.get("week_id")
+            if not isinstance(week_id, str) or not week_id:
+                self.week_problem = "%s has no week_id" % where
+                return
+            try:
+                day = parse_date(entry.get("date"), where + ".date")
+            except InputError as exc:
+                self.week_problem = str(exc)
+                return
+            previous = self.week_of_day.get(day)
+            if previous is not None and previous != week_id:
+                self.week_problem = "%s places %s in week %r, which the document already placed in week %r" % (
+                    where, day.isoformat(), week_id, previous)
+                return
+            self.week_of_day[day] = week_id
+            if week_id not in self.week_ids:
+                self.week_ids.append(week_id)
+
+    def week_of(self, day: date) -> Optional[str]:
+        """The week the document itself assigns to `day`; None means the partition does not cover it."""
+        return self.week_of_day.get(day)
 
     def is_working_day(self, day: date) -> bool:
         return day.isoweekday() in self.weekdays and day not in self.holidays
@@ -142,6 +187,13 @@ class Employee(object):
         # BLK-06 / M-BLK-03: a rate is required exactly when the cap is positive. Read it that way rather
         # than assuming every employee has one (MODEL_NOTE §6.1 would otherwise be undefined at cap 0).
         self.rate: Optional[Decimal] = None if rate is None else decimal_of(rate, where + ".overtime_rate_hkd_per_hour")
+        # RF-4A-030: the optional WEEKLY overtime cap. `None` is "the firm declared none" and is never read
+        # as unlimited-but-present; a declared cap is enforced in `checks.py` against the week the document
+        # itself assigns to each date, never against an inferred calendar week.
+        week_cap = record.get("overtime_cap_hours_per_week")
+        self.cap_week: Optional[Decimal] = (
+            None if week_cap is None else decimal_of(week_cap, where + ".overtime_cap_hours_per_week")
+        )
         eligible = record.get("eligible_task_ids")
         if not isinstance(eligible, list):
             raise InputError(where + ".eligible_task_ids must be a list")
