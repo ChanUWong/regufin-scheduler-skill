@@ -159,7 +159,11 @@ is `examples/case-A/spec.json`. Two things bite:
 
 ## Tests
 
-    python3 -m unittest discover -s tests -v      # 60 tests, all passing, no COPT, no network
+    python3 -m unittest discover -s tests -v      # 98 tests, rc 0, no COPT, no network
+                                                  # without coptpy: OK (skipped=5), stated not hidden
+
+The 5 that need `coptpy` live in `PartialStatutoryFees` (they call `regufin.model.optimizer`, which imports
+it); the other 93 run everywhere. The skip is reported by the runner, never counted as a pass.
 
 ## Limits, stated up front
 

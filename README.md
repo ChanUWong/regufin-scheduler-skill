@@ -163,6 +163,24 @@ Three properties of the compile step are worth stating, because they are the rea
   `run.out` is the captured output of the four commands, COPT banner included, with every exit code.
 * `case-D` has **no schedule** and its checker run is `UNCHECKED`, not `PASS`. Exit code 3
   (`INFEASIBLE_PROVEN`) is the recorded answer for that case, not a failed run.
+* The checker re-derives overtime **per day**, aggregates it over the document's own
+  `calendar.week_partition` and enforces `employees[].overtime_cap_hours_per_week`
+  (`regufin/verify/checks.py:687`, `:700`, `:734`). It never trusts the solver's own overtime line, and it
+  refuses a week that exceeds the cap **by name** (`week W1`) — a per-day check alone would pass that week.
+  The five shipped benchmark cases declare no weekly cap, so no weekly cap takes part in any figure printed
+  here; the mechanism is exercised by `tests/test_review_fixes.py::WeeklyOvertimeCap` and
+  `::WeeklyCapThroughTheGates`.
+* The completion day of an outsourced package is not free text: it is checked against the **approved route
+  the schedule actually selected** (`regufin/verify/checks.py:798`, `:809`, `:825`, `:839`). A record with no
+  `promised_completion_date`, an earlier date than the quotation promises, a completion before intake, or an
+  intake date that differs from the route's, is refused.
+* An infeasibility proof bills the **same four terms** as the objective (`regufin/verify/infeasible.py:56`):
+  overtime, the effective outsourcing price (a task-level `price_override_hkd` is applied once — the list
+  price is not billed as well), the selected route's surcharge, and internal processing cost. The
+  corroboration note names only the mechanisms the document itself declares.
+* Fixed statutory filing fees stay **outside Z** and a **partial** set is reported as a subtotal with the
+  complete total `UNCHECKED` and the missing tasks named (`regufin/model/optimizer.py:832`–`:852`). A fee
+  that was never supplied is never counted as 0.
 
 ## Requirements
 
@@ -195,5 +213,5 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 | `templates/` | the five line-oriented templates `A`–`E` and the key reference `KEYS.md` |
 | `regufin/template/` | the deterministic compiler behind `templates/` (no LLM, no network) |
 | `run_five_templates.py` | driver for the same five cases from **templates**: compile → validate → confirm → solve → verify → summarise |
-| `tests/` | 60 offline tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, template compilation and refusals, portability |
+| `tests/` | 98 offline tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, the weekly overtime cap through both gates, the outsourced completion day, four-term infeasibility billing, partial statutory fees, template compilation and refusals, portability. 93 of them also run in an interpreter **without** `coptpy`; the remaining 5 (`PartialStatutoryFees`, which exercises `regufin.model.optimizer`) are then reported as skipped — `OK (skipped=5)`, stated, never silently counted as passing |
 | `docs/` | input schema, limitations, COPT setup |
