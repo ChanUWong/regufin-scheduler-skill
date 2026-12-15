@@ -1,353 +1,253 @@
 # ReguFin Scheduler
 
-A self-contained, portable slice of the ReguFin-Agent project: the non-LLM core that takes a
-**scheduling specification** for company-secretarial preparation work (Form NAR1 annual
-returns for local private companies with share capital) and
+ReguFin Scheduler is a reusable Skill for cost-efficient scheduling of company-secretarial work. It combines Mixed-Integer Linear Programming (MILP) with independent schedule verification and financial reporting.
 
-1. **validates** it (required fields, ranges, calendar, `_sources` coverage), giving a field path and a
-   rule id for every refusal;
-2. **solves** it to cost optimality with COPT —
-   `Z = incremental overtime + approved outsourcing + route surcharge + internal processing`
-   (the last two are optional leaves that are exactly 0 when the document does not state them);
-3. **verifies** the result independently (a checker that shares no code with the solver and re-derives
-   dates, load, overtime attribution and cost, exact Decimal arithmetic);
-4. **summarises** the money in three lines that never merge: Z, committed salaries, fixed statutory
-   filing fees.
+Given a structured scheduling specification, the Skill determines how work packages should be assigned to employees or approved external service providers, while respecting the declared operational constraints and budget.
 
-It is packaging work, not a new product: the mathematical and financial definitions are the upstream
-project's, unmodified (see `ATTRIBUTION.md`).
+This package contains the non-LLM core of the ReguFin-Agent project. It was developed with WorkSwarm / JiuwenSwarm, part of the [openJiuwen](https://github.com/openJiuwen-ai) ecosystem.
 
 ## Release
 
-**v1.0.1** is the official release of this package. Everything verified after the previous v1.0.1 candidate is
-included in it — the reconciliation of the two money lines that sit outside Z, the numeric precision at the
-record's emit boundary, and the boundary tests for the six hard constraints — so the tag names one verified
-tree rather than a sequence of fixes.
+**[v1.0.1](https://github.com/ChanUWong/regufin-scheduler-skill/releases/tag/v1.0.1)** · [Source commit](https://github.com/ChanUWong/regufin-scheduler-skill/commit/cb2b33a5b36f785789159b3b20714ed3fbeab909)
 
-* 139 tests pass with COPT; 133 pass without it, with 6 intentional skips, stated never hidden.
-* The five benchmark cases are unchanged: A 400.00, B 400.00, C 500.00, D `INFEASIBLE_PROVEN` (checker
-  `UNCHECKED`, as a proof of infeasibility must be), E 980.00 = 100.00 + 600.00 + 50.00 + 230.00.
-* `Z`, the model, the schema and the benchmark inputs are the same as before; only verification coverage and
-  the published precision of derived figures changed.
+- 139 automated tests passed with COPT installed.
+- 133 tests passed without COPT, with six solver-dependent tests intentionally skipped.
+- All five benchmark cases reproduced their expected financial results through both supported input interfaces.
 
-## Built on openJiuwen
+This release strengthens operational and financial verification, including weekly overtime, outsourcing dates, effective outsourcing prices, infeasibility certificates, salary and statutory fee reconciliation, and numerical precision. The five benchmark inputs and their optimization results remain unchanged.
 
-Developed and executed with **WorkSwarm / JiuwenSwarm**, the multi-agent platform used in the
-course: https://github.com/openJiuwen-ai
+## Key Features
+
+- **Structured input:** JSON specifications or a readable scheduling template.
+- **Input validation:** Checks required fields, financial parameters, calendars and authorization requirements before optimization.
+- **Mathematical optimization:** Uses Cardinal Optimizer (COPT) to find a cost-minimizing schedule under the supported constraints.
+- **Independent verification:** Reconstructs schedule feasibility and financial costs from the input specification and resulting schedule without relying on the solver's internal decision variables.
+- **Financial reporting:** Presents incremental scheduling costs, committed salaries and statutory filing fees separately.
+
+### Financial Model
+
+The optimization objective is to minimize incremental scheduling costs:
+
+```text
+Z = overtime cost
+  + effective outsourcing cost
+  + outsourcing surcharge
+  + variable internal processing cost
+```
+
+An authorized task-specific outsourcing price override replaces the original route price rather than being added to it. Surcharges apply only to selected routes, and variable internal processing expenses apply only to internally assigned work.
+
+Committed salaries and statutory filing fees are reported separately and do not enter the optimization objective. Missing statutory fees are not assumed to be zero: the supplied subtotal is shown, missing tasks are identified and the complete total remains unchecked.
+
+## Requirements
+
+- Python 3.8 or later (developed on Python 3.9).
+- COPT and a valid licence for optimization and end-to-end benchmark execution.
+- The tested Python solver interface is `coptpy==8.0.7`, available on PyPI. A compatible wheel is required for the selected Python version and platform.
+
+Input validation, template compilation, independent verification and financial summarization do not require COPT. Six automated tests depend on the solver and are intentionally skipped when it is unavailable.
+
+See [COPT Setup](docs/COPT_SETUP.md) for installation and licence configuration.
 
 ## Quickstart
 
-### 1. Installation
-
-Clone the released version and create a Python virtual environment:
+### 1. Set Up the Environment
 
 ```bash
 git clone --branch v1.0.1 https://github.com/ChanUWong/regufin-scheduler-skill.git
 cd regufin-scheduler-skill
 
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv ../regufin-v101-venv
+source ../regufin-v101-venv/bin/activate
 ```
 
-### 2. Solver-Free Validation and Testing
+The virtual environment is created outside the repository to keep the source tree clean. On Windows, use the corresponding activation command for your shell, such as `..\regufin-v101-venv\Scripts\activate.bat` in Command Prompt.
 
-Input validation, template compilation and independent verification do not require COPT.
+### 2. Run Solver-Free Checks
 
 ```bash
 python scripts/validate_input.py examples/case-A/spec.json
 python -m unittest discover -s tests -v
 ```
 
-Expected result: 133 tests passed, with six solver-dependent tests intentionally skipped.
+Expected in the fresh environment without COPT: 133 tests passed and six intentionally skipped.
 
 ### 3. Install COPT
-
-Mathematical optimization requires COPT and a valid licence.
 
 ```bash
 python -m pip install coptpy==8.0.7
 ```
 
-For licence configuration and installation requirements, see [COPT Setup](docs/COPT_SETUP.md).
+Configure a valid COPT licence as described in [COPT Setup](docs/COPT_SETUP.md) before proceeding.
 
-### 4. Execute the Scheduling Workflow
+### 4. Run the Scheduling Workflow
 
-Create a temporary output directory to keep generated results separate from the source code.
+The following commands use an output directory outside the repository so that generated files do not contaminate the source tree. Run them in the same shell session.
 
 ```bash
 OUT=$(mktemp -d)
 
-# Validate the input specification
+# Validate the scheduling specification
 python scripts/validate_input.py examples/case-A/spec.json
 
 # Solve the optimization problem
 python scripts/solve.py examples/case-A/spec.json \
-    --threads 1 \
-    --time-limit 60 \
-    --out "$OUT/result.json"
+  --threads 1 --time-limit 60 --out "$OUT/result.json"
 
 # Independently verify the result
 python scripts/verify_result.py examples/case-A/spec.json "$OUT/result.json"
 
-# Generate the financial summary
+# Generate a readable financial summary
 python scripts/summarise.py "$OUT/result.json" --markdown
 ```
 
-Expected result for Case A:
+Case A contains 10 hours of work, eight regular working hours and an overtime rate of HKD 200 per hour. The optimal schedule costs HKD 400 in overtime, with no outsourcing. The expected optimization status is `OPTIMAL_PROVEN` and the independent checker returns `PASS`.
 
-- Optimization status: `OPTIMAL_PROVEN`
-- Incremental scheduling cost: HKD 400.00
-- Independent verification: `PASS`
-
-### 5. Run the Five-Case Benchmark
-
-Execute all five benchmark cases using the JSON input interface:
+Generated results are available under the directory displayed by:
 
 ```bash
+echo "$OUT"
+```
+
+On Windows, replace the temporary-directory command and shell variable syntax with an appropriate fresh output directory for your shell.
+
+## Input Interfaces
+
+### JSON Specification
+
+The JSON interface supports the full documented scheduling schema, including employee capacity and eligibility, task readiness and deadlines, approved outsourcing routes, prices, and financial restrictions.
+
+Optional weekly overtime limits can be specified in JSON using `calendar.week_partition` and `employees[].overtime_cap_hours_per_week`.
+
+See the [Input Specification](docs/INPUT_SCHEMA.md).
+
+### Template Interface
+
+Managers can enter scheduling requirements using a line-oriented template. The compiler converts the template into a draft JSON specification deterministically, without an LLM or network request.
+
+```bash
+python -m regufin.template templates/A.template.txt --out "$OUT/A.json"
+```
+
+The generated document is a draft and must be confirmed before optimization. The benchmark template runner performs a deterministic, explicitly synthetic confirmation for its test cases.
+
+Both input interfaces use the same downstream validation, optimization and verification workflow. The Case E template has ten descriptive provenance-locator differences from its canonical JSON example, without changing its mathematical or financial parameters.
+
+The template grammar is a subset of the JSON schema. Weekly overtime caps, explicit week partitions and task-document requirements must be supplied through JSON; unsupported template keys are rejected.
+
+See the [Template Reference](templates/KEYS.md).
+
+## Benchmark Evaluation
+
+The repository contains four individual walkthrough examples (Cases A–D) and a five-case benchmark (Cases A–E). All examples are synthetic and contain no actual employee or client data.
+
+| Case | Scenario | COPT status | Incremental cost (HKD) | Reference |
+| --- | --- | --- | ---: | --- |
+| A | Basic overtime scheduling | OPTIMAL_PROVEN | 400.00 | EDF: 400.00 |
+| B | Limited capacity and different overtime rates | OPTIMAL_PROVEN | 400.00 | EDF: 400.00 |
+| C | Competition for internal resources | OPTIMAL_PROVEN | 500.00 | EDF: 650.00 |
+| D | Zero incremental budget | INFEASIBLE_PROVEN | N/A | No EDF incumbent |
+| E | Four-component financial model | OPTIMAL_PROVEN | 980.00 | Exhaustive enumeration: 980.00 |
+
+Case C achieves a 23.08% reduction in incremental cost relative to the EDF heuristic for that particular scenario. Cases A and B have equivalent financial outcomes. The results are controlled small-case examples, not estimates of average real-world savings.
+
+Case D has no candidate schedule. The independent checker reports `UNCHECKED` for schedule verification while separately corroborating infeasibility. No schedule check is counted as a pass.
+
+Case E demonstrates the extended financial objective:
+
+```text
+Overtime                       100.00 HKD
+Effective outsourcing          600.00 HKD
+Outsourcing surcharge           50.00 HKD
+Internal processing            230.00 HKD
+Total                          980.00 HKD
+```
+
+The formal benchmark verifies Case E through exhaustive enumeration rather than a direct EDF cost comparison, because the EDF implementation uses the original two-term cost function. The report's exploratory EDF scenario is distinct from this formal comparison.
+
+### Reproduce the Five-Case Benchmark
+
+From the repository root, using the COPT-enabled environment:
+
+```bash
+BENCH_OUT=$(mktemp -d)
+
+# JSON interface
 python run_five_cases.py \
-    --cases-dir benchmark-five-cases \
-    --out "$OUT/json"
-```
+  --cases-dir benchmark-five-cases --out "$BENCH_OUT/json"
 
-Execute the same cases using the template input interface:
-
-```bash
+# Template interface
 python run_five_templates.py \
-    --repo . \
-    --out "$OUT/templates"
+  --repo . --out "$BENCH_OUT/templates"
 ```
 
-Expected benchmark results:
+Each output subdirectory must be fresh. For recorded benchmark results, specifications and execution evidence, see [Benchmark Cases](benchmark-five-cases/README.md).
 
-| Case | Optimization status | Incremental cost (HKD) |
-|------|---------------------|-----------------------:|
-| A | OPTIMAL_PROVEN | 400.00 |
-| B | OPTIMAL_PROVEN | 400.00 |
-| C | OPTIMAL_PROVEN | 500.00 |
-| D | INFEASIBLE_PROVEN | N/A |
-| E | OPTIMAL_PROVEN | 980.00 |
+## Independent Verification and Testing
 
-Case D has no feasible schedule. Its schedule verification status is `UNCHECKED`, with infeasibility independently corroborated.
+The independent checker re-derives constraints and financial calculations from the original specification and the reported schedule. Verification distinguishes between satisfied checks, violations and checks that cannot be completed.
 
-### 6. Run the Complete Test Suite
+- `PASS`: the applicable check was executed and satisfied.
+- `FAIL`: a violation or discrepancy was identified.
+- `UNCHECKED`: the required information or verification method is unavailable.
 
-With COPT installed and configured:
+Infeasibility is corroborated only when supported by a completed search or a valid certificate derived from the input. If enumeration is incomplete and no valid proof is available, the claim remains unproven.
+
+The regression suite covers input validation, authorization, daily and weekly capacity, outsourcing dates, financial calculations, infeasibility certificates, malformed results, template behavior, solver-free imports, missing fees and boundary conditions.
+
+Run the suite:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Expected result:
+Expected with COPT installed and configured:
 
 ```text
 Ran 139 tests
-
 OK
 ```
 
-Without COPT:
+Expected without COPT:
 
 ```text
 Ran 139 tests
-
 OK (skipped=6)
 ```
 
-The six skipped tests require COPT to exercise statutory fee reporting and fractional-hour optimization. Skipped tests are not counted as passed.
+The six skipped tests exercise statutory fee reporting through the optimization module and an end-to-end fractional-hour optimization check. Skips are not counted as passes.
 
-## What the examples show
+## Known Limitations
 
-The four shipped cases are the four cases the ReguFin-Agent final report evaluates. They are the same
-specifications, byte for byte; the figures below are what *this* repository measures on them.
+- This package supports structured inputs and deterministic template compilation; it does not provide general natural-language extraction.
+- The examples use synthetic test-only confirmation labels. The package does not provide a genuine human-approval or identity-verification mechanism.
+- Provenance entries describe declared sources; the package does not independently authenticate external documents or approvals.
+- Only documented scheduling constraints and financial parameters are supported. New business requirements may require an explicit model extension.
+- Financial verification compares declared reporting amounts with the specification. Omitted reporting fields do not establish that the corresponding amounts have been verified.
+- The benchmark uses small synthetic scenarios. The results do not establish performance or savings for large real-world workloads.
+- COPT is proprietary and requires a separately obtained licence.
 
-| case | what it demonstrates (the report's own framing) | measured |
-|---|---|---|
-| `examples/case-A/` | basic financial/scheduling correctness under overtime | `OPTIMAL_PROVEN`, **Z = 400.00** (overtime 400.00 + outsourcing 0.00), checker `PASS` 12/12 |
-| `examples/case-B/` | limited regular capacity, different overtime rates | `OPTIMAL_PROVEN`, **Z = 400.00** (overtime 400.00, all of it on the 100.00/h employee), checker `PASS` 12/12 |
-| `examples/case-C/` | two packages competing for one employee (global vs sequential) | `OPTIMAL_PROVEN`, **Z = 500.00** (outsource the 10 h package, keep the 6 h one in house), checker `PASS` 12/12 |
-| `examples/case-D/` | zero approved incremental budget → infeasibility | **`INFEASIBLE_PROVEN`, exit 3, no schedule**; checker `UNCHECKED` (`INFEASIBILITY_CORROBORATED`), 11 checks not run |
+See [Known Limitations](docs/LIMITATIONS.md) for further details.
 
-`case-A` is the tutorial walkthrough: one day, one employee, two packages, 10 h of work against 8 h of
-regular capacity, 2 h of permitted overtime at 200 HKD/h, and two approved outsourcing routes (700.00 and
-450.00) that are both dearer than the 400.00 of overtime. The optimum is therefore 400.00, nothing is
-outsourced, the independent checker re-derives it and passes all 12 checks, and the summary prints
-`Z 400.00 = overtime 400.00 + outsourcing 0.00`, with committed salary 20 000.00 and fixed statutory fees
-**UNCHECKED** (no fee supplied — never totalled as 0).
+## Repository Structure
 
-None of the four `examples/` cases states a surcharge, a price override or an internal processing rate, so
-those two optional terms are 0.00 by construction there; they are specified in `docs/INPUT_SCHEMA.md`,
-exercised by `tests/test_optional_cost_leaves.py`, and demonstrated on a solved case by
-`benchmark-five-cases/E/` (see below).
+| Path | Description |
+| --- | --- |
+| [SKILL.md](SKILL.md) | Skill instructions and usage |
+| `regufin/` | Validation, model, verification, baseline and template compiler |
+| `scripts/` | Command-line entry points |
+| `examples/` | Four walkthrough cases and expected results |
+| `benchmark-five-cases/` | Five benchmark specifications and recorded results |
+| `templates/` | Example input templates and key reference |
+| `tests/` | Automated regression and boundary tests |
+| `run_five_cases.py` | JSON benchmark runner |
+| `run_five_templates.py` | Template benchmark runner |
+| `docs/` | Installation, schema and limitations |
 
-## The five-case benchmark
+## Attribution and Licence
 
-`benchmark-five-cases/` is the fixed five-case benchmark A-E with the artefacts of one full run kept
-beside each specification (`spec.json`, `validate.out`, `copt.out`, `copt.json`, `copt-verify.out`,
-`edf.json`, `edf-verify.out`, `summary.md`, `enumeration.json`, and the driver's `results.csv`). It
-answers a different question from `examples/`, and the two are not interchangeable:
+ReguFin Scheduler packages the non-LLM scheduling core of the ReguFin-Agent project. Its development was supported by WorkSwarm / JiuwenSwarm; the mathematical model is solved using COPT.
 
-| directory | what it is for |
-|---|---|
-| `examples/case-A/` … `examples/case-D/` | the four commands walked through on the report's four cases, one command at a time, with the expected output of each run |
-| `benchmark-five-cases/` | the same four cases plus **E**, as a fixed input set with all five runs' output stored, so the report's figures can be re-derived instead of taken on trust |
+Reused components and attribution details are provided in [ATTRIBUTION.md](ATTRIBUTION.md).
 
-The extra case, **E**, is the archived public demonstration case that used to ship as `examples/case-03/`
-(deleted from this repository in commit `c97a22b`; the specification is byte-identical, SHA-256
-`18da1f85…a414634`). It is the only shipped case whose optimum makes the two optional terms non-zero:
-`Z = 980.00 = 100.00 overtime + 600.00 outsourcing + 50.00 surcharge + 230.00 internal processing`, on one
-employee, one working day and three packages. It is also the only case with no baseline comparison, for a
-stated reason: the EDF baseline in `regufin/baseline/edf.py` is a **two-term** cost (`regufin/baseline/edf.py:304`,
-`recomputed = overtime_total + outsourcing_total` at `regufin/baseline/edf.py:543`, and no surcharge or
-internal rate anywhere in the file), so comparing it with E's four-term Z would charge 280.00 HKD to one
-side only. E is checked against a bounded enumeration of the same four terms instead.
-
-Reproduce the benchmark with `python3 run_five_cases.py --cases-dir benchmark-five-cases --out <fresh dir>`
-(add `--offline-only` to skip the solver and validate the archived `E/copt.json`); the figures, their
-sources, the honesty statements and the provenance hashes are in `benchmark-five-cases/README.md`.
-
-## Template input: a readable front end to the same JSON
-
-`templates/` holds a **second input path**. A line-oriented template is compiled *deterministically* into
-exactly the specification document the JSON path consumes — no model, no network, no paid service, standard
-library only — and then the same four scripts run on it, unchanged. Nothing downstream knows where the
-document came from, and `run_five_cases.py` / `benchmark-five-cases/` are untouched: **JSON input still
-works exactly as before**, both paths ship side by side.
-
-    # one command, five cases: compile -> validate -> confirm -> solve -> verify -> summarise
-    python3 run_five_templates.py --repo . --out /tmp/regufin-template-demo
-
-    # or one case at a time, by hand (this pair needs no COPT)
-    python3 -m regufin.template templates/A.template.txt --out A.json
-    python3 scripts/validate_input.py A.json
-
-The grammar is the whole grammar (`templates/KEYS.md` is the key-by-key reference):
-
-| form | meaning |
-|---|---|
-| `# comment` | `#` starts a comment anywhere on the line |
-| `[batch]` `[planning_window]` `[calendar]` `[budget]` | single sections, at most one each |
-| `[employee]` `[task]` `[route]` | repeatable blocks; a `[route]` names its task with `task = <task_id>` |
-| `key = value` | one key per line; a *list* key may be written `key =` for the empty list |
-| `[source:NAME]` … `[provenance]` | a citation, and the JSON Pointers that cite it (optional: with no such block the document carries `_sources: {}`) |
-| unknown key, duplicate key, missing required value | refused: exit 2, a `file:line` and the JSON Pointer the value would have occupied — and **nothing is written** |
-
-Five templates ship, one per benchmark case, each compiling to that case's canonical specification:
-
-| template | case | measured by `run_five_templates.py` |
-|---|---|---|
-| `templates/A.template.txt` | A | `OPTIMAL_PROVEN`, **Z = 400.00** (overtime 400.00) |
-| `templates/B.template.txt` | B | `OPTIMAL_PROVEN`, **Z = 400.00** (overtime 400.00, all on the 100/h employee) |
-| `templates/C.template.txt` | C | `OPTIMAL_PROVEN`, **Z = 500.00** (outsource the 10 h package) |
-| `templates/D.template.txt` | D | **no schedule**: exit 3 `INFEASIBLE_PROVEN`, checker `UNCHECKED` (never `PASS`) |
-| `templates/E.template.txt` | E | `OPTIMAL_PROVEN`, **Z = 980.00 = 100.00 + 600.00 + 50.00 + 230.00** |
-
-Three properties of the compile step are worth stating, because they are the reason it can be trusted:
-
-* a template emits **`status: "draft"`** and never `confirmed_by`, `confirmed_at` or `content_hash`.
-  Confirmation is a separate, explicit step; the runner performs it deterministically and takes the hash
-  **last**, over the final bytes (`status` → `confirmed_by` → `confirmed_at` → `content_hash`).
-* `regufin.validate.validate_document` therefore refuses a freshly compiled draft — for exactly the two
-  confirmation rules (`BLK-01`, `M-BLK-09`) and no others. That is the designed outcome, and
-  `tests/test_template_interface.py` asserts that *only* those two fire: anything else would mean the
-  compiled body itself is wrong.
-* A–D compile to their canonical documents field for field (the runner reports the diff count; it is 0).
-  E's template states one quotation block per route and cites it from five pointers, so **10 citation
-  `locator` strings** read shorter than the canonical per-pointer ones. No cost, date, identifier or
-  array length differs, the runner prints every accepted path, and any difference outside
-  `_sources/…/locator` fails the run.
-* The grammar is a **subset** of the schema, and the gap is named rather than silent: `calendar.week_partition`,
-  `employees[].overtime_cap_hours_per_week` and `tasks[].documents` have no template key, so a template that
-  states one is refused with `unknown-key`, the `file:line` and no document written. A weekly overtime cap
-  must therefore be declared in **JSON** — the path that carries it, and the one the checker enforces.
-  `templates/KEYS.md` lists the three leaves.
-
-## Honesty statements
-
-* The examples are **synthetic**. No client data, no real filing, no real person.
-* They carry **no human approval**. The upstream validator requires a *tagged* identity on a confirmed
-  document, so each case is stamped `test-only:...` (`test-only:synthetic reference case rc-1` for
-  `case-A`, `test-only:phase4-B`, `-C`, `-D` for the rest) and the validator itself warns, verbatim, that
-  this "is a synthetic confirmation, not a human approval". This skill ships **no confirmation gate** at
-  all: the tag prohibits a reader from treating it as an approval, and nothing more. See
-  `docs/LIMITATIONS.md` §1.
-* `_sources` is a required schema object, and a provenance claim only where it is filled in: `case-A`,
-  `case-C` and `case-D` record a basis for each approved outsourcing route (without it the route could not
-  be used at all), while `case-B` permits no route and ships `_sources: {}`.
-* All figures in `examples/case-*/expected/` come from an actual run of this repository's own scripts;
-  `run.out` is the captured output of the four commands, COPT banner included, with every exit code.
-* `case-D` has **no schedule** and its checker run is `UNCHECKED`, not `PASS`. Exit code 3
-  (`INFEASIBLE_PROVEN`) is the recorded answer for that case, not a failed run.
-* The checker re-derives overtime **per day**, aggregates it over the document's own
-  `calendar.week_partition` and enforces `employees[].overtime_cap_hours_per_week`
-  (`regufin/verify/checks.py:687`, `:700`, `:734`). It never trusts the solver's own overtime line, and it
-  refuses a week that exceeds the cap **by name** (`week W1`) — a per-day check alone would pass that week.
-  The five shipped benchmark cases declare no weekly cap, so no weekly cap takes part in any figure printed
-  here; the mechanism is exercised by `tests/test_review_fixes.py::WeeklyOvertimeCap` and
-  `::WeeklyCapThroughTheGates`.
-* The completion day of an outsourced package is not free text: it is checked against the **approved route
-  the schedule actually selected** (`regufin/verify/checks.py:798`, `:809`, `:825`, `:839`). A record with no
-  `promised_completion_date`, an earlier date than the quotation promises, a completion before intake, or an
-  intake date that differs from the route's, is refused. Readiness is judged from the route as well: a route
-  whose own `intake_date` precedes the task's `ready_date` is refused **even when the record omits the field**
-  (`regufin/verify/checks.py:370`–`:377`), and a route that hands over after `deadline_date` is refused
-  whatever the record states (`:813`–`:820`).
-* An infeasibility proof bills the **same four terms** as the objective (`regufin/verify/infeasible.py:56`):
-  overtime, the effective outsourcing price (a task-level `price_override_hkd` is applied once — the list
-  price is not billed as well), the selected route's surcharge, and internal processing cost. The
-  corroboration note names only the mechanisms the document itself declares. The money certificates inside
-  the proof bill through that same accessor (`Task.billed_outsourcing_cost`, `regufin/verify/derive.py:304`)
-  and weigh only routes that survive every qualification (`:357`), so a certificate built from list prices
-  cannot stand in for the question the search actually asked; a truncated enumeration is corroborated only by
-  a certificate **re-derived from the inputs** (`regufin/verify/infeasible.py:249`), and otherwise reports
-  `INFEASIBILITY_ASSERTED_UNPROVEN`.
-* Fixed statutory filing fees stay **outside Z** and a **partial** set is reported as a subtotal with the
-  complete total `UNCHECKED` and the missing tasks named (`regufin/model/optimizer.py:832`–`:852`). A fee
-  that was never supplied is never counted as 0. Both outside-Z lines — the fee subtotal and the committed
-  salary — are **reconciled** by the checker, not trusted (`regufin/verify/checks.py`,
-  `_reconcile_reporting_lines`): the figures are recomputed from the specification, money is compared at cent
-  precision because the producer writes floats, a claimed complete fee total is refused while some task
-  supplies none, and nothing here enters `incremental` — being reported is not the same as being charged.
-
-## Requirements
-
-* Python 3.8+ (developed on 3.9).
-* `coptpy` + a COPT licence, **only** for `scripts/solve.py` (and for the 5 `PartialStatutoryFees` tests,
-  which import `regufin.model.optimizer` — the module that imports `coptpy`):
-  `python3 -m pip install "coptpy==8.0.7"` (the verified version). 8.0.7 is published as binary
-  wheels **only** — no source distribution — for CPython 3.8–3.14, so the interpreter and platform
-  need a matching wheel. The package installs from PyPI; the licence does not, and neither a wheel
-  nor a licence file is distributed here. 9.0.1 is the current release but is **not** the tested
-  one — do not upgrade. See `docs/COPT_SETUP.md`.
-* Everything else is standard library.
-
-## Licence
-
-MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covered by that licence.
-
-## Where things are
-
-| path | what |
-|---|---|
-| `SKILL.md` | usage-oriented skill description (commands, exit codes) |
-| `regufin/` | vendored non-LLM core: `spec/`, `validate/`, `verify/`, `model/`, `baseline/`, and the `template/` compiler |
-| `scripts/` | four entry points (validate, solve, verify, summarise) |
-| `examples/case-A/` | the walkthrough case: overtime against two approved routes, `Z = 400.00` |
-| `examples/case-B/` | limited regular capacity on two employees with different overtime rates, `Z = 400.00` |
-| `examples/case-C/` | two packages competing for one employee's day, global optimum `Z = 500.00` |
-| `examples/case-D/` | zero approved incremental budget: `INFEASIBLE_PROVEN`, exit 3, no schedule |
-| `benchmark-five-cases/` | the five-case benchmark A-E with one full run's output stored beside each specification; `E/` is the archived `examples/case-03`, `Z = 980.00` with all four cost terms priced |
-| `run_five_cases.py` | driver for the five-case benchmark from **JSON** (fresh `--out` required; `--offline-only` needs no licence) |
-| `templates/` | the five line-oriented templates `A`–`E` and the key reference `KEYS.md` |
-| `regufin/template/` | the deterministic compiler behind `templates/` (no LLM, no network) |
-| `run_five_templates.py` | driver for the same five cases from **templates**: compile → validate → confirm → solve → verify → summarise |
-| `tests/` | 139 tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, the weekly overtime cap through both gates, the outsourced completion day, four-term infeasibility billing, partial statutory fees, the two outside-Z money lines, the six hard constraints at their exact limit and one step either side, template compilation and refusals, portability. 133 of them also run in an interpreter **without** `coptpy`; the remaining 6 — `PartialStatutoryFees` and the fractional-hour round trip, which exercise `regufin.model.optimizer` — are then reported as skipped: `OK (skipped=6)`, stated, never silently counted as passing |
-| `docs/` | input schema, limitations, COPT setup |
-
-### Additional Documentation
-
-- [Skill Instructions](SKILL.md)
-- [Input Specification](docs/INPUT_SCHEMA.md)
-- [Template Reference](templates/KEYS.md)
-- [COPT Setup](docs/COPT_SETUP.md)
-- [Benchmark Cases](benchmark-five-cases/README.md)
-- [Known Limitations](docs/LIMITATIONS.md)
+The distributed source code is available under the [MIT Licence](LICENSE). COPT is proprietary software and is not included in, or covered by, this licence. No COPT binaries, licence files or private credentials are distributed in this repository.
