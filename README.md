@@ -37,29 +37,123 @@ course: https://github.com/openJiuwen-ai
 
 ## Quickstart
 
-```bash
-# stdlib only — no COPT needed. 139 tests; without coptpy the runner prints OK (skipped=6): 5 statutory-fee
-# tests that import regufin.model.optimizer (which imports coptpy) and the fractional-hour round trip, which
-# solves. Skips are stated, never counted as passes.
-python3 scripts/validate_input.py examples/case-A/spec.json
-python3 -m unittest discover -s tests -v
+### 1. Installation
 
-# needs coptpy and a COPT licence (docs/COPT_SETUP.md)
-python3 scripts/solve.py examples/case-A/spec.json --threads 1 --time-limit 60 --out result.json
-python3 scripts/verify_result.py examples/case-A/spec.json result.json
-python3 scripts/summarise.py result.json --markdown
-```
-
-Expected artefacts for the walkthrough case live in `examples/case-A/expected/`.
-
-The same chain also runs from a **template** instead of a JSON file — a line-oriented input that compiles
-deterministically into exactly the document above (see *Template input* below):
+Clone the released version and create a Python virtual environment:
 
 ```bash
-# stdlib only — compile one template, and run all five end to end (the run needs COPT)
-python3 -m regufin.template templates/A.template.txt --out A.json
-python3 run_five_templates.py --repo . --out <fresh directory>
+git clone --branch v1.0.1 https://github.com/ChanUWong/regufin-scheduler-skill.git
+cd regufin-scheduler-skill
+
+python3 -m venv .venv
+source .venv/bin/activate
 ```
+
+### 2. Solver-Free Validation and Testing
+
+Input validation, template compilation and independent verification do not require COPT.
+
+```bash
+python scripts/validate_input.py examples/case-A/spec.json
+python -m unittest discover -s tests -v
+```
+
+Expected result: 133 tests passed, with six solver-dependent tests intentionally skipped.
+
+### 3. Install COPT
+
+Mathematical optimization requires COPT and a valid licence.
+
+```bash
+python -m pip install coptpy==8.0.7
+```
+
+For licence configuration and installation requirements, see [COPT Setup](docs/COPT_SETUP.md).
+
+### 4. Execute the Scheduling Workflow
+
+Create a temporary output directory to keep generated results separate from the source code.
+
+```bash
+OUT=$(mktemp -d)
+
+# Validate the input specification
+python scripts/validate_input.py examples/case-A/spec.json
+
+# Solve the optimization problem
+python scripts/solve.py examples/case-A/spec.json \
+    --threads 1 \
+    --time-limit 60 \
+    --out "$OUT/result.json"
+
+# Independently verify the result
+python scripts/verify_result.py examples/case-A/spec.json "$OUT/result.json"
+
+# Generate the financial summary
+python scripts/summarise.py "$OUT/result.json" --markdown
+```
+
+Expected result for Case A:
+
+- Optimization status: `OPTIMAL_PROVEN`
+- Incremental scheduling cost: HKD 400.00
+- Independent verification: `PASS`
+
+### 5. Run the Five-Case Benchmark
+
+Execute all five benchmark cases using the JSON input interface:
+
+```bash
+python run_five_cases.py \
+    --cases-dir benchmark-five-cases \
+    --out "$OUT/json"
+```
+
+Execute the same cases using the template input interface:
+
+```bash
+python run_five_templates.py \
+    --repo . \
+    --out "$OUT/templates"
+```
+
+Expected benchmark results:
+
+| Case | Optimization status | Incremental cost (HKD) |
+|------|---------------------|-----------------------:|
+| A | OPTIMAL_PROVEN | 400.00 |
+| B | OPTIMAL_PROVEN | 400.00 |
+| C | OPTIMAL_PROVEN | 500.00 |
+| D | INFEASIBLE_PROVEN | N/A |
+| E | OPTIMAL_PROVEN | 980.00 |
+
+Case D has no feasible schedule. Its schedule verification status is `UNCHECKED`, with infeasibility independently corroborated.
+
+### 6. Run the Complete Test Suite
+
+With COPT installed and configured:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Expected result:
+
+```text
+Ran 139 tests
+
+OK
+```
+
+Without COPT:
+
+```text
+Ran 139 tests
+
+OK (skipped=6)
+```
+
+The six skipped tests require COPT to exercise statutory fee reporting and fractional-hour optimization. Skipped tests are not counted as passed.
 
 ## What the examples show
 
@@ -120,7 +214,7 @@ document came from, and `run_five_cases.py` / `benchmark-five-cases/` are untouc
 works exactly as before**, both paths ship side by side.
 
     # one command, five cases: compile -> validate -> confirm -> solve -> verify -> summarise
-    python3 run_five_templates.py --repo . --out <fresh directory>
+    python3 run_five_templates.py --repo . --out /tmp/regufin-template-demo
 
     # or one case at a time, by hand (this pair needs no COPT)
     python3 -m regufin.template templates/A.template.txt --out A.json
@@ -248,3 +342,12 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 | `run_five_templates.py` | driver for the same five cases from **templates**: compile → validate → confirm → solve → verify → summarise |
 | `tests/` | 139 tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, the weekly overtime cap through both gates, the outsourced completion day, four-term infeasibility billing, partial statutory fees, the two outside-Z money lines, the six hard constraints at their exact limit and one step either side, template compilation and refusals, portability. 133 of them also run in an interpreter **without** `coptpy`; the remaining 6 — `PartialStatutoryFees` and the fractional-hour round trip, which exercise `regufin.model.optimizer` — are then reported as skipped: `OK (skipped=6)`, stated, never silently counted as passing |
 | `docs/` | input schema, limitations, COPT setup |
+
+### Additional Documentation
+
+- [Skill Instructions](SKILL.md)
+- [Input Specification](docs/INPUT_SCHEMA.md)
+- [Template Reference](templates/KEYS.md)
+- [COPT Setup](docs/COPT_SETUP.md)
+- [Benchmark Cases](benchmark-five-cases/README.md)
+- [Known Limitations](docs/LIMITATIONS.md)
