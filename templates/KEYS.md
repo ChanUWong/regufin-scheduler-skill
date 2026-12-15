@@ -134,7 +134,7 @@ refuses a week over its cap by name. Adding these keys is one row each in `mappi
 for object lists — a change to the input format, not to this package's behaviour, and deliberately not made
 here.
 
-## Two names in the task brief that this schema does not have
+## Outsourcing price fields
 
 The FT-9 brief lists `outsourcing.routes[].rate_hkd_per_hour` and `outsourcing.routes[].price_override_hkd`.
 Neither leaf exists in the specification schema this package targets (`src/regufin/spec/validator.py`:
