@@ -156,7 +156,7 @@ is `examples/case-A/spec.json`. Two things bite:
 
 ## Tests
 
-    python3 -m unittest discover -s tests -v      # 60 tests, no COPT, no network
+    python3 -m unittest discover -s tests -v      # 60 tests, all passing, no COPT, no network
 
 ## Limits, stated up front
 

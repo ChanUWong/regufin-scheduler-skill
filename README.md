@@ -191,5 +191,5 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 | `templates/` | the five line-oriented templates `A`–`E` and the key reference `KEYS.md` |
 | `regufin/template/` | the deterministic compiler behind `templates/` (no LLM, no network) |
 | `run_five_templates.py` | driver for the same five cases from **templates**: compile → validate → confirm → solve → verify → summarise |
-| `tests/` | 60 offline tests (validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, template compilation and refusals, portability) |
+| `tests/` | 60 offline tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, template compilation and refusals, portability |
 | `docs/` | input schema, limitations, COPT setup |
