@@ -25,7 +25,7 @@ course: https://github.com/openJiuwen-ai
 ## Quickstart
 
 ```bash
-# stdlib only — no COPT needed. 109 tests; without coptpy the runner prints OK (skipped=5), the 5 being
+# stdlib only — no COPT needed. 122 tests; without coptpy the runner prints OK (skipped=5), the 5 being
 # the statutory-fee tests that import regufin.model.optimizer (which imports coptpy). Skips are stated.
 python3 scripts/validate_input.py examples/case-A/spec.json
 python3 -m unittest discover -s tests -v
@@ -194,7 +194,11 @@ Three properties of the compile step are worth stating, because they are the rea
   `INFEASIBILITY_ASSERTED_UNPROVEN`.
 * Fixed statutory filing fees stay **outside Z** and a **partial** set is reported as a subtotal with the
   complete total `UNCHECKED` and the missing tasks named (`regufin/model/optimizer.py:832`–`:852`). A fee
-  that was never supplied is never counted as 0.
+  that was never supplied is never counted as 0. Both outside-Z lines — the fee subtotal and the committed
+  salary — are **reconciled** by the checker, not trusted (`regufin/verify/checks.py`,
+  `_reconcile_reporting_lines`): the figures are recomputed from the specification, money is compared at cent
+  precision because the producer writes floats, a claimed complete fee total is refused while some task
+  supplies none, and nothing here enters `incremental` — being reported is not the same as being charged.
 
 ## Requirements
 

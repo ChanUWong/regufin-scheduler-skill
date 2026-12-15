@@ -22,6 +22,7 @@ from .derive import (
     InputError,
     ParameterSet,
     Task,
+    decimal_of,
     minimal_overtime,
     money,
     workload,
@@ -1161,8 +1162,16 @@ class Checker(object):
                     measured=money(reported_residual),
                     limit=money(expected_residual),
                 )
+        # 6b. AUD-2 (v1.0.2): the two money lines that sit OUTSIDE Z are reported figures too. Until this
+        # round they were never recomputed, so a record could understate the statutory-fee subtotal from
+        # 210.00 to 1.00 -- or the committed salary from 20,000.00 to 1.00, or the salary count from 1 to 99 --
+        # and still come back PASS with no failure at all. Nothing below enters `incremental`: these are not
+        # costs a schedule creates or saves, and adding them to Z would be the double-counting error the
+        # project forbids in the other direction. The question is only whether the report's assertion matches
+        # the specification.
+        compared_reporting = self._reconcile_reporting_lines()
         # 7. F-14 / D-185: decide COST's state now that we know what was actually compared.
-        if self._cost_claim_absent:
+        if self._cost_claim_absent and not compared_reporting:
             convicted = any(finding.constraint == "COST" for finding in self.result.findings)
             if convicted:
                 # Something else under COST did compare and did convict (a declared overtime figure, a
@@ -1175,6 +1184,166 @@ class Checker(object):
                     "cost_report.incremental_scheduling_cost and no legacy cost block), so there was no claimed "
                     "cost figure to reconcile against the recomputation",
                 )
+
+    # -- the two reporting lines that sit outside Z -------------------------------------------------
+    # AUD-2 (v1.0.2). `check_cost` reconciled every figure inside Z and then stopped, so
+    # `cost_report.fixed_statutory_filing_fees` and `cost_report.committed_salary` were asserted figures that
+    # nothing compared with the specification: 210.00 -> 1.00 on the fee subtotal, or 20,000.00 -> 1.00 on the
+    # salary, verified as PASS with `failures: none`. Both lines are reconciled here against a recomputation,
+    # and neither is ever added to `incremental` -- reporting them is not the same as charging them.
+    #
+    # Money is compared at cent precision. The producer writes these figures as floats
+    # (`float(sum(Decimal))`), so a document that is arithmetically right can round-trip through a binary
+    # float and land a fraction of a cent away from the exact Decimal sum. Quantising both sides to 0.01
+    # removes that artefact and nothing else: a real misstatement of a filed amount is never smaller than one
+    # cent, while counts and the state word are still compared exactly.
+
+    @staticmethod
+    def _cents(value: Decimal) -> Decimal:
+        return value.quantize(Decimal("0.01"))
+
+    def _reconcile_money_line(self, block: Dict, field: str, expected: Optional[Decimal], where: str, why: str) -> None:
+        """Compare one claimed money figure with its recomputation; `expected is None` means "no total exists"."""
+        if field not in block:
+            return  # absent is not a claim (D-034: absent is never read as zero, in either direction)
+        claimed_raw = block.get(field)
+        if claimed_raw is None:
+            if expected is not None:
+                self._fail(
+                    "COST",
+                    "%s.%s is null but the specification supplies %s (%s)" % (where, field, money(expected), why),
+                    measured="null",
+                    limit=money(expected),
+                )
+            return
+        claimed = decimal_of(claimed_raw, "%s.%s" % (where, field))
+        if expected is None:
+            self._fail(
+                "COST",
+                "%s.%s states %s but the specification supplies nothing this figure could total (%s)"
+                % (where, field, money(claimed), why),
+                measured=money(claimed),
+                limit="no total can be formed",
+            )
+            return
+        if self._cents(claimed) != self._cents(expected):
+            self._fail(
+                "COST",
+                "%s.%s reports %s but the recomputation from the specification gives %s (%s)"
+                % (where, field, money(claimed), money(expected), why),
+                measured=money(claimed),
+                limit=money(expected),
+            )
+
+    def _reconcile_count(self, block: Dict, field: str, expected: int, where: str, why: str) -> None:
+        if field not in block:
+            return
+        claimed = block.get(field)
+        if not isinstance(claimed, (int, float)) or isinstance(claimed, bool):
+            self._fail(
+                "COST",
+                "%s.%s is %r, not a count" % (where, field, claimed),
+                measured=repr(claimed),
+                limit=str(expected),
+            )
+            return
+        if int(claimed) != expected:
+            self._fail(
+                "COST",
+                "%s.%s reports %d but the specification gives %d (%s)" % (where, field, int(claimed), expected, why),
+                measured=str(int(claimed)),
+                limit=str(expected),
+            )
+
+    def _reconcile_reporting_lines(self) -> bool:
+        """Recompute the two non-Z money lines and the counts around them; True when something was compared."""
+        cost_report = self.candidate.raw.get("cost_report")
+        if not isinstance(cost_report, dict):
+            return False
+        compared = False
+
+        fees = cost_report.get("fixed_statutory_filing_fees")
+        if isinstance(fees, dict):
+            compared = True
+            where = "cost_report.fixed_statutory_filing_fees"
+            tasks = [self.parameters.task(task_id) for task_id in self.parameters.task_order]
+            supplied = [task.statutory_filing_fee for task in tasks if task.statutory_filing_fee is not None]
+            missing = [task.id for task in tasks if task.statutory_filing_fee is None]
+            subtotal = sum(supplied, Decimal(0))
+            # "Never total a missing fee as 0" applies to the record as much as to the report: a complete
+            # total may exist only when every package supplied one, otherwise the honest figure is the
+            # subtotal of what was supplied and the complete total stays unformed.
+            complete = subtotal if not missing else None
+            self._reconcile_money_line(
+                fees, "supplied_subtotal_hkd", subtotal, where, "sum of the fees the specification supplies"
+            )
+            self._reconcile_money_line(
+                fees,
+                "amount_hkd",
+                complete,
+                where,
+                "the complete total, which exists only when every task supplies a fee"
+                if not missing
+                else "%d task(s) supply no fee (%s), so no complete total can be formed"
+                % (len(missing), ", ".join(missing)),
+            )
+            expected_state = "UNCHECKED" if missing else "SUPPLIED"
+            if "complete_total_state" in fees and fees.get("complete_total_state") != expected_state:
+                self._fail(
+                    "COST",
+                    "%s.complete_total_state reports %r but the specification implies %r (%d of %d task(s) "
+                    "supply a fee)"
+                    % (
+                        where,
+                        fees.get("complete_total_state"),
+                        expected_state,
+                        len(supplied),
+                        len(tasks),
+                    ),
+                    measured=repr(fees.get("complete_total_state")),
+                    limit=repr(expected_state),
+                )
+            self._reconcile_count(
+                fees, "tasks_with_supplied_fee", len(supplied), where, "tasks supplying a fee"
+            )
+            self._reconcile_count(
+                fees, "tasks_with_unsupplied_fee", len(missing), where, "tasks supplying no fee"
+            )
+            claimed_missing = fees.get("tasks_with_unsupplied_fee_ids")
+            if isinstance(claimed_missing, list) and sorted(str(value) for value in claimed_missing) != sorted(missing):
+                self._fail(
+                    "COST",
+                    "%s.tasks_with_unsupplied_fee_ids reports %s but the specification supplies no fee for %s"
+                    % (where, sorted(str(v) for v in claimed_missing), sorted(missing)),
+                    measured=", ".join(sorted(str(v) for v in claimed_missing)) or "none",
+                    limit=", ".join(sorted(missing)) or "none",
+                )
+            coverage = fees.get("coverage")
+            if isinstance(coverage, dict):
+                self._reconcile_count(
+                    coverage, "tasks_with_supplied_fee", len(supplied), where + ".coverage", "tasks supplying a fee"
+                )
+                self._reconcile_count(coverage, "tasks_total", len(tasks), where + ".coverage", "tasks in total")
+
+        salary = cost_report.get("committed_salary")
+        if isinstance(salary, dict):
+            compared = True
+            where = "cost_report.committed_salary"
+            employees = list(self.parameters.employees.values())
+            amounts = [employee.salary for employee in employees if employee.salary is not None]
+            self._reconcile_money_line(
+                salary,
+                "amount_hkd",
+                (sum(amounts, Decimal(0)) if amounts else None),
+                where,
+                "the sum of the salaries the specification supplies"
+                if amounts
+                else "no employee supplies a salary, so no total can be formed",
+            )
+            self._reconcile_count(
+                salary, "employee_count_with_supplied_salary", len(amounts), where, "employees supplying a salary"
+            )
+        return compared
 
     def _utilisation_for(self, employee_id: str, day: date) -> List[Utilisation]:
         return [

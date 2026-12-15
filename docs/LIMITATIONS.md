@@ -51,6 +51,10 @@ document that would require relaxing one is refused or proven infeasible.
 `Z = incremental overtime cost + approved outsourcing cost`. Committed salaries and fixed statutory
 filing fees are reported on their own lines, are never inside Z, and are never described as savings.
 An unsupplied statutory fee is reported `UNCHECKED`; it is never totalled as 0 (`tests/test_cost_separation.py`).
+Both of those reported lines are reconciled by the checker against the specification instead of being trusted
+(`_reconcile_reporting_lines`, `tests/test_audit_fees.py`): a claimed complete fee total is refused while some
+task supplies no fee, and money is compared at cent precision because the producer writes those blocks as
+floats.
 
 ## 6. The cost figures come from two different places
 

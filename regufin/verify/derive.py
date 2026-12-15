@@ -203,6 +203,14 @@ class Employee(object):
             parse_date(value, where + ".unavailable_dates[]")
             for value in (record.get("unavailable_dates") or [])
         )
+        # AUD-2 (v1.0.2): the committed salary is a REPORTED figure and `check_cost` now reconciles it, so it
+        # is derived once here instead of being re-read out of the record wherever it is needed. `None` keeps
+        # "the document supplied no salary" distinguishable from a supplied 0.00, exactly as the producer's
+        # `amount_hkd: null` does -- the fee/salary lines are never summed as if a missing value were zero.
+        salary = record.get("salary_hkd_per_period")
+        self.salary: Optional[Decimal] = (
+            None if salary is None else decimal_of(salary, where + ".salary_hkd_per_period")
+        )
 
     # -- the two eligibility facts are separate on purpose (constraint E) ---------------------------
     def trained_for(self, task_id: str) -> bool:
@@ -296,6 +304,18 @@ class Task(object):
 
     def route(self, route_id: str) -> Optional[Route]:
         return self.routes.get(route_id)
+
+    @property
+    def statutory_filing_fee(self) -> Optional[Decimal]:
+        """The fixed filing fee the document supplies for this package, or `None` when it supplies none.
+
+        AUD-2 (v1.0.2): this fee sits outside Z -- it is fixed and non-differential, and no schedule creates
+        or saves it -- but the record still *reports* it, and a reported figure the checker never recomputes
+        is a claim nobody checked. `check_cost` reconciles the reporting lines, so it needs the fee from the
+        specification rather than from the record under examination.
+        """
+        value = self.raw.get("statutory_filing_fee_hkd")
+        return None if value is None else decimal_of(value, "tasks[%s].statutory_filing_fee_hkd" % self.id)
 
     def effective_price(self, route: Route) -> Decimal:
         """D-188: a stated `price_override_hkd` **replaces** the route's list price; it is never additive."""

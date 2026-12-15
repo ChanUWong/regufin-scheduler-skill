@@ -161,7 +161,7 @@ is `examples/case-A/spec.json`. Two things bite:
 
 ## Tests
 
-    python3 -m unittest discover -s tests -v      # 109 tests, rc 0, no COPT, no network
+    python3 -m unittest discover -s tests -v      # 122 tests, rc 0, no COPT, no network
                                                   # without coptpy: OK (skipped=5), stated not hidden
 
 The 5 that need `coptpy` live in `PartialStatutoryFees` (they call `regufin.model.optimizer`, which imports
