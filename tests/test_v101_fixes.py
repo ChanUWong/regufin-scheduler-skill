@@ -57,7 +57,7 @@ def unreproducible_certificate():
 # Defect 1 -- the outsourced readiness date comes from the approved route
 # --------------------------------------------------------------------------------------------------
 
-def intake_spec(route_intake, ready="2026-12-02"):
+def intake_spec(route_intake, ready="2026-12-02", deadline="2026-12-31", completion="2026-12-10"):
     """One 6 h package, outsourced through a single approved route whose intake the test chooses."""
     return stamp(
         {
@@ -88,7 +88,7 @@ def intake_spec(route_intake, ready="2026-12-02"):
                     "client_id": "C1",
                     "duration_hours": 6.0,
                     "ready_date": ready,
-                    "deadline_date": "2026-12-31",
+                    "deadline_date": deadline,
                     "outsourcing": {
                         "permitted": True,
                         "routes": [
@@ -98,7 +98,7 @@ def intake_spec(route_intake, ready="2026-12-02"):
                                 "package_price_hkd": 500.0,
                                 "permitted": True,
                                 "intake_date": route_intake,
-                                "promised_completion_date": "2026-12-10",
+                                "promised_completion_date": completion,
                             }
                         ],
                     },
@@ -108,13 +108,13 @@ def intake_spec(route_intake, ready="2026-12-02"):
     )
 
 
-def outsourced_candidate(intake="2026-12-01", route_id="R1"):
+def outsourced_candidate(intake="2026-12-01", route_id="R1", completion="2026-12-10"):
     entry = {
         "task_id": "T1",
         "mode": "outsourced",
         "route_id": route_id,
         "package_price_hkd": 500.0,
-        "promised_completion_date": "2026-12-10",
+        "promised_completion_date": completion,
     }
     if intake is not None:
         entry["intake_date"] = intake
@@ -160,6 +160,25 @@ class OutsourcingIntakeReadiness(unittest.TestCase):
         verdict = check(intake_spec("2026-12-02"), outsourced_candidate(intake="2026-12-05"), require_contract=False)
         self.assertEqual(verdict["verdict"], "FAIL")
         self.assertIn("E", [letter for letter, _ in failures_of(verdict)])
+
+    def test_a_route_handing_over_after_the_deadline_is_refused_with_the_date_omitted(self):
+        # G1: the approved route hands over on 12-06 while the deadline is 12-05, so no schedule can be
+        # prepared through it. The record states no intake_date, which is exactly how this used to pass:
+        # C saw a hand-over that was "ready" and B saw a completion that was "on time".
+        spec = intake_spec("2026-12-06", ready="2026-12-01", deadline="2026-12-05", completion="2026-12-05")
+        verdict = check(spec, outsourced_candidate(intake=None, completion="2026-12-05"), require_contract=False)
+        self.assertEqual(verdict["verdict"], "FAIL")
+        letters = [letter for letter, _ in failures_of(verdict)]
+        self.assertIn("E", letters)
+        text = " ".join(message for _, message in failures_of(verdict))
+        self.assertIn("2026-12-06", text)
+        self.assertIn("2026-12-05", text)
+
+    def test_positive_control_a_route_handing_over_on_the_deadline_is_accepted(self):
+        spec = intake_spec("2026-12-05", ready="2026-12-01", deadline="2026-12-05", completion="2026-12-05")
+        verdict = check(spec, outsourced_candidate(intake=None, completion="2026-12-05"), require_contract=False)
+        self.assertNotEqual(verdict["verdict"], "FAIL")
+        self.assertEqual(failures_of(verdict), [])
 
     def test_c_is_unchecked_rather_than_executed_when_no_hand_over_date_exists(self):
         # An unknown route and no stated intake_date: there is no hand-over date to compare, so C must be

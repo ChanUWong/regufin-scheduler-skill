@@ -807,6 +807,21 @@ class Checker(object):
                     measured="route.permitted=false",
                     limit="permitted=true",
                 )
+            # V101-1 (post-review G1): a route the specification itself makes unusable cannot carry a
+            # package, whether or not the record restates its dates. Readiness (an intake before ready_date)
+            # is C's finding and a completion past the deadline is B's; a hand-over that lands *after* the
+            # deadline is neither, and with `intake_date` omitted from the record nothing compared it — the
+            # record came back PASS through a route `Task.usable_routes` refuses.
+            if route.intake > task.deadline:
+                self._fail(
+                    "E",
+                    "task %s: route %s hands over on %s, after deadline_date %s: no schedule can be prepared "
+                    "through this route, whatever the record states"
+                    % (task.id, route.id, route.intake.isoformat(), task.deadline.isoformat()),
+                    task=task.id,
+                    measured=route.intake.isoformat(),
+                    limit="<= %s" % task.deadline.isoformat(),
+                )
             if entry.price is not None and entry.price != route.price:
                 # D-188: a stated `price_override_hkd` **replaces** the list price, so a record may state
                 # either figure and still be telling the truth; it may not invent a third one, and the
