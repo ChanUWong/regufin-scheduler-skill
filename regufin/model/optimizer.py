@@ -27,7 +27,7 @@ import os
 import platform
 import tempfile
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
 import sys
@@ -404,7 +404,33 @@ def _dec(value: Any) -> Decimal:
 
 
 def _money(value: Optional[Decimal]) -> Optional[float]:
-    return None if value is None else float(value)
+    # Every figure this name carries is money, so it is published at cent precision (see `_cents`).
+    return None if value is None else _cents(value)
+
+
+# Boundary defect (AUD-3): the solver hands back binary floats, so a day carrying 9.99 h against 8.00 h of
+# regular time produced `overtime_hours = 1.9900000000000002` and `objective_value = 398.00000000000006`.
+# The record was then refused by its own checker, which recomputes 1.99 h and 398.00 exactly and -- correctly,
+# D-019 allows no tolerance -- reported four findings whose printed values were identical. The model is
+# untouched: money is a whole number of cents and derived hours are decimal business quantities, so the two
+# are published at the precision they are actually defined to.
+def _cents(value) -> float:
+    """A money amount as a float at cent precision. Rendering, not a decision: the objective is unchanged."""
+    # An infeasible instance reports an unbounded or infinite bound. Quantising it either exceeds the 28-digit
+    # context (1e300 needs 303 digits at cent precision) or hits an infinity, and either would turn a proof of
+    # infeasibility into a crash, so anything that cannot be expressed in cents is passed through as it is.
+    try:
+        return float(D(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    except (ArithmeticError, ValueError):
+        return float(D(value))
+
+
+def _hours(value) -> float:
+    """A derived hour figure at micro-hour precision, which removes float noise without loss."""
+    try:
+        return float(D(value).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP))
+    except (ArithmeticError, ValueError):
+        return float(D(value))
 
 
 def solve(
@@ -517,8 +543,8 @@ def solve(
             outcome=outcome,
             outcome_reason=reason,
             permitted_claim=R.permitted_claim_for(outcome, validation_gate_passed=True),
-            objective_value=objval,
-            best_bound=best_bound,
+            objective_value=None if objval is None else _cents(objval),
+            best_bound=None if best_bound is None else _cents(best_bound),
             abs_gap=abs_gap,
             rel_gap=rel_gap,
             gap_compared=gap_compared,
@@ -716,17 +742,17 @@ def _report_schedule(spec: AdaptedSpec, chosen_x, chosen_z, overtime):
                 "day_index": choice["day_index"],
                 "work_date": spec.day_date(choice["day_index"]),
                 "hours": task.hours,
-                "overtime_hours_attributed": float(attributed[task.task_id]),
+                "overtime_hours_attributed": _hours(attributed[task.task_id]),
                 # D-188: the four Z components stay separable per task. `cost_contribution_hkd` keeps its
                 # meaning -- this task's contribution to Z -- so it now includes the internal term when the
                 # rate is stated, and every component it is made of is also named on the record.
-                "overtime_cost_hkd": float(attributed[task.task_id] * D(_rate(emp))),
+                "overtime_cost_hkd": _cents(attributed[task.task_id] * D(_rate(emp))),
                 "internal_cost_per_hour_hkd": task.internal_cost_per_hour_hkd,
                 "internal_cost_hkd": internal_cost,
                 "internal_cost_activated": task.has_internal_cost(),
                 "surcharge_hkd": 0.0,
                 "surcharge_activated": False,
-                "cost_contribution_hkd": float(attributed[task.task_id] * D(_rate(emp)) + D(internal_cost)),
+                "cost_contribution_hkd": _cents(attributed[task.task_id] * D(_rate(emp)) + D(internal_cost)),
             })
             schedule.append(record)
         else:
@@ -753,7 +779,7 @@ def _report_schedule(spec: AdaptedSpec, chosen_x, chosen_z, overtime):
                 "hours": 0.0,
                 "overtime_hours_attributed": 0.0,
                 "overtime_cost_hkd": 0.0,
-                "cost_contribution_hkd": float(D(effective) + D(surcharge)),
+                "cost_contribution_hkd": _cents(D(effective) + D(surcharge)),
             })
             schedule.append(record)
 
@@ -773,13 +799,13 @@ def _report_schedule(spec: AdaptedSpec, chosen_x, chosen_z, overtime):
                 "day_index": day,
                 "work_date": spec.day_date(day),
                 "available": day in set(emp.available_day_indices),
-                "workload_hours": float(w),
-                "regular_hours_used": float(min(w, D(emp.cap_reg))),
-                "overtime_hours": float(o),
+                "workload_hours": _hours(w),
+                "regular_hours_used": _hours(min(w, D(emp.cap_reg))),
+                "overtime_hours": _hours(o),
                 "cap_reg": emp.cap_reg,
                 "cap_ot": emp.cap_ot,
                 "rate_ot": emp.rate_ot,
-                "overtime_cost_hkd": float(_dec(_rate(emp)) * o),
+                "overtime_cost_hkd": _cents(_dec(_rate(emp)) * o),
             })
 
     components = _cost_components(spec, chosen_z, overtime)

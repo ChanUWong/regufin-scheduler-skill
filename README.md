@@ -25,7 +25,7 @@ course: https://github.com/openJiuwen-ai
 ## Quickstart
 
 ```bash
-# stdlib only — no COPT needed. 122 tests; without coptpy the runner prints OK (skipped=5), the 5 being
+# stdlib only — no COPT needed. 139 tests; without coptpy the runner prints OK (skipped=5), the 5 being
 # the statutory-fee tests that import regufin.model.optimizer (which imports coptpy). Skips are stated.
 python3 scripts/validate_input.py examples/case-A/spec.json
 python3 -m unittest discover -s tests -v
