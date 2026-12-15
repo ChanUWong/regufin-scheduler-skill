@@ -43,7 +43,7 @@ position of the block among the `[employee]`, `[task]` and `[route]` blocks that
 | `employee_id` | `/employees/<i>/employee_id` | string | yes |
 | `regular_hours_per_day` | `/employees/<i>/regular_hours_per_day` | number | yes |
 | `overtime_cap_hours` | `/employees/<i>/overtime_cap_hours` | number | yes |
-| `overtime_rate_hkd_per_hour` | `/employees/<i>/overtime_rate_hkd_per_hour` | number | yes |
+| `overtime_rate_hkd_per_hour` | `/employees/<i>/overtime_rate_hkd_per_hour` | number | yes when `overtime_cap_hours` > 0; **omit it** when the cap is `0` |
 | `salary_hkd_per_period` | `/employees/<i>/salary_hkd_per_period` | number | yes |
 | `authorised` | `/employees/<i>/authorised` | bool | yes |
 | `eligible_task_ids` | `/employees/<i>/eligible_task_ids` | string list (may be empty) | yes |

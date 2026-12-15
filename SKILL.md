@@ -38,9 +38,12 @@ one employee, one working day (regular + permitted overtime), or outsourced as o
     # nothing to install for validation, verification, summarising or the tests: standard library only
     python3 -m unittest discover -s tests -v
 
-Only `scripts/solve.py` needs COPT. `coptpy` is **not on PyPI** and is proprietary: obtain the wheel
-and a licence from Cardinal Operations and install the wheel into the interpreter you use —
-`docs/COPT_SETUP.md`. No COPT binary, licence file or key is distributed with this package.
+Only `scripts/solve.py` needs COPT. `coptpy` **is on public PyPI**, so the solver install is
+`python3 -m pip install "coptpy==8.0.7"` — pinned to the version verified here — but COPT is
+proprietary and solving needs a licence from Cardinal Operations; no COPT binary, licence file or key
+is distributed with this package. Installing `coptpy` alone does not give you a licence. Note that
+8.0.7 is published as binary wheels only (no source distribution), so the platform needs a matching
+wheel. Details: `docs/COPT_SETUP.md`.
 
 ## Use it
 

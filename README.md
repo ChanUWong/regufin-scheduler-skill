@@ -167,8 +167,12 @@ Three properties of the compile step are worth stating, because they are the rea
 ## Requirements
 
 * Python 3.8+ (developed on 3.9).
-* `coptpy` + a COPT licence, **only** for `scripts/solve.py`. Not distributed here; see
-  `docs/COPT_SETUP.md`.
+* `coptpy` + a COPT licence, **only** for `scripts/solve.py`:
+  `python3 -m pip install "coptpy==8.0.7"` (the verified version). 8.0.7 is published as binary
+  wheels **only** — no source distribution — for CPython 3.8–3.14, so the interpreter and platform
+  need a matching wheel. The package installs from PyPI; the licence does not, and neither a wheel
+  nor a licence file is distributed here. 9.0.1 is the current release but is **not** the tested
+  one — do not upgrade. See `docs/COPT_SETUP.md`.
 * Everything else is standard library.
 
 ## Licence

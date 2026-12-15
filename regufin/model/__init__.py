@@ -18,7 +18,13 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from .adapter import AdaptedSpec, AdapterRefusal, Employee, Route, Task, adapt
-from .optimizer import build_model, solve
+
+# `from .optimizer import build_model, solve` used to sit here, and that single line was the reason an
+# import of `regufin.model.adapter` -- a stdlib-only component -- dragged `coptpy` into the process:
+# importing a submodule executes this package's __init__ first.  The solver names are therefore
+# resolved on first access (PEP 562) so that the adapter, the validator, the template compiler, the
+# checker and the cost report stay importable with no COPT installed.  Only asking for `solve` /
+# `build_model` needs the solver, and only then does the ImportError surface.
 from .result import (
     FEASIBLE_NOT_PROVEN,
     INFEASIBLE_PROVEN,
@@ -52,6 +58,23 @@ __all__ = [
     "OUTCOME_CODES",
 ]
 
+#: The two names that come from `regufin.model.optimizer`, i.e. the only two that need COPT.  They are
+#: listed here rather than imported so that this module stays solver-free until one of them is asked for.
+_SOLVER_NAMES = ("build_model", "solve")
+
+
+def __getattr__(name):
+    """PEP 562 lazy attribute lookup for the solver entry points (and only for them).
+
+    Any other unknown name raises AttributeError as usual, so a typo is still a typo rather than an
+    accidental solver import.  `from regufin.model import solve` works, and raises ImportError from
+    `coptpy` if COPT is absent -- which is what `scripts/solve.py` catches and reports as exit 9.
+    """
+    if name in _SOLVER_NAMES:
+        from . import optimizer  # noqa: F401  (deliberately inside the function: this is the COPT door)
+        return getattr(optimizer, name)
+    raise AttributeError("module %r has no attribute %r" % (__name__, name))
+
 
 def solve_document(
     doc: Any,
@@ -66,6 +89,8 @@ def solve_document(
     A refusal is returned as data (`{"refused": true, ...}`) rather than raised, so a caller that
     ladder-handles documents cannot mistake "no model" for "an empty schedule".
     """
+    from .optimizer import solve  # local: this function does need COPT, importing this module does not
+
     try:
         spec = adapt(doc, previous_spec_version=previous_spec_version)
     except AdapterRefusal as refusal:
