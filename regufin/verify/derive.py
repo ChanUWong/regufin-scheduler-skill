@@ -301,6 +301,63 @@ class Task(object):
         """D-188: a stated `price_override_hkd` **replaces** the route's list price; it is never additive."""
         return route.price if self.price_override is None else self.price_override
 
+    def billed_outsourcing_cost(self, route: Route) -> Decimal:
+        """The money selecting `route` for this task actually adds to Z, in `Decimal`.
+
+        One definition, used by the cost recomputation, by the infeasibility certificates and by the
+        atomic-schedule search, so the three can never drift into different prices for the same branch
+        (V101-1). It is the effective price (a stated `price_override_hkd` **replaces** the list price,
+        D-188) **plus** the selected route's surcharge — the surcharge is charged only for the route that
+        is actually chosen. The list price never appears on its own: at `benchmark-five-cases/E` the list
+        figure is 500.00 against a 650.00 bill, and pricing a branch at the list figure would under-state
+        Z by 150.00.
+        """
+        return self.effective_price(route) + route.surcharge
+
+    def route_disqualifications(self, route: Route) -> List[str]:
+        """Every reason this route may not be selected, in words, in one place.
+
+        The same list decides admissibility for the schedule checks, for the infeasibility certificates and
+        for the atomic-schedule search, so no caller can admit a route another refuses (V101-1 defect 2).
+        """
+        reasons: List[str] = []
+        if not self.outsourcing_permitted:
+            reasons.append("the specification does not permit outsourcing this package")
+        if not route.permitted:
+            reasons.append("route %s is not permitted" % route.id)
+        if route.intake < self.ready:
+            reasons.append(
+                "its intake_date %s precedes ready_date %s, so the documents do not exist at hand-over"
+                % (route.intake.isoformat(), self.ready.isoformat())
+            )
+        if route.intake > self.deadline:
+            reasons.append(
+                "its intake_date %s is after deadline_date %s, so the hand-over alone misses the deadline"
+                % (route.intake.isoformat(), self.deadline.isoformat())
+            )
+        if route.completion > self.deadline:
+            reasons.append(
+                "its promised_completion_date %s is after deadline_date %s"
+                % (route.completion.isoformat(), self.deadline.isoformat())
+            )
+        return reasons
+
+    def route_is_usable(self, route: Route) -> bool:
+        """Whether this route may actually be selected — the single admissibility test.
+
+        `R*_j = { r : permitted ∧ intake_date >= ready_date ∧ promised_completion_date <= deadline_date }`
+        (`regufin/validate/derive.py`), plus the document-level `outsourcing.permitted` switch and the
+        route's intake falling inside the deadline: a hand-over after the deadline cannot deliver a NAR1
+        package on time either. The certificate code and the atomic-schedule search both ask this question
+        through this method, so a route the search refuses can no longer be counted by a certificate as
+        hours the budget can lift (V101-1 defect 2).
+        """
+        return not self.route_disqualifications(route)
+
+    def usable_routes(self) -> List[Route]:
+        """Every route `route_is_usable` admits, in the specification's own order."""
+        return [self.routes[route_id] for route_id in sorted(self.routes) if self.route_is_usable(self.routes[route_id])]
+
     def internal_cost(self) -> Decimal:
         """`rate * duration_hours` when the rate is declared; 0 when the leaf is absent (declared behaviour)."""
         if self.internal_rate is None:

@@ -351,38 +351,59 @@ class Checker(object):
         """
         dated = 0
         asserted = 0
+        # Which legs actually performed a comparison. A check is marked *executed* only where one ran: an
+        # outsourced record with no hand-over date and no approved route behind it has nothing to compare,
+        # and recording C as executed then would be "executed, compared nothing" (V101-1 defect 1).
+        compared_c = 0
+        compared_b = 0
         for task_id in self.parameters.task_order:
             task = self.parameters.task(task_id)
             for entry in self.grouped.get(task_id, []):
                 if entry.mode == "in_house":
                     ready_check = (entry.work_date, task.ready, "work_date")
                     deadline_check = (entry.work_date, task.deadline, "work_date")
+                    handover = entry.work_date
                 else:
-                    ready_check = (entry.intake_date, task.ready, "intake_date")
+                    # C applies to the outsourced leg too, and the hand-over date that decides it is the one
+                    # the specification approved for the selected route — not whatever the record states,
+                    # and not "nothing" when the record states nothing. Trusting the candidate here let a
+                    # record that declared `outsourced`, omitted `intake_date`, and leaned on a route whose
+                    # intake precedes ready_date come back PASS with no finding at all (V101-1 defect 1).
+                    route = task.route(str(entry.route_id)) if entry.route_id is not None else None
+                    if route is not None:
+                        handover = route.intake
+                        ready_check = (handover, task.ready, "approved route %s intake_date" % route.id)
+                    else:
+                        handover = entry.intake_date
+                        ready_check = (handover, task.ready, "intake_date")
                     deadline_check = (entry.completion_date, task.deadline, "promised_completion_date")
                 dated += 1
-                # C: nothing is prepared before its inputs exist. An ABSENT date is not compared: an
-                # outsourced record that omits `intake_date`/`promised_completion_date` has nothing to
-                # compare, and `check_outsourcing` reports the missing field as the E finding it is. Before
-                # FT-17 this raised TypeError out of `check_dates`, turning a verdict into a traceback.
-                if ready_check[0] is not None and ready_check[0] < ready_check[1]:
-                    self._fail(
-                        "C",
-                        "task %s: %s %s precedes ready_date %s by %d day(s): the documents do not exist yet"
-                        % (
-                            task_id,
-                            ready_check[2],
-                            ready_check[0].isoformat(),
-                            ready_check[1].isoformat(),
-                            (ready_check[1] - ready_check[0]).days,
-                        ),
-                        task=task_id,
-                        employee=entry.employee_id,
-                        day=ready_check[0],
-                        measured=ready_check[0].isoformat(),
-                        limit=">= %s" % ready_check[1].isoformat(),
-                    )
+                # C: nothing is prepared before its inputs exist. An ABSENT date with no approved route to
+                # consult is not compared — there is nothing to compare — and C is then left UNCHECKED rather
+                # than marked executed. Before FT-17 a None date raised TypeError out of `check_dates`.
+                if ready_check[0] is not None:
+                    compared_c += 1
+                    if ready_check[0] < ready_check[1]:
+                        self._fail(
+                            "C",
+                            "task %s: %s %s precedes ready_date %s by %d day(s): the documents do not exist "
+                            "yet"
+                            % (
+                                task_id,
+                                ready_check[2],
+                                ready_check[0].isoformat(),
+                                ready_check[1].isoformat(),
+                                (ready_check[1] - ready_check[0]).days,
+                            ),
+                            task=task_id,
+                            employee=entry.employee_id,
+                            day=ready_check[0],
+                            measured=ready_check[0].isoformat(),
+                            limit=">= %s" % ready_check[1].isoformat(),
+                        )
                 # B: the deadline stands (same absence rule as C above)
+                if deadline_check[0] is not None:
+                    compared_b += 1
                 if deadline_check[0] is not None and deadline_check[0] > deadline_check[1]:
                     self._fail(
                         "B",
@@ -402,7 +423,9 @@ class Checker(object):
                     )
                 # documents declared on the task must be ready before work starts
                 for document_id, ready in task.documents:
-                    start = entry.work_date if entry.mode == "in_house" else entry.intake_date
+                    # The hand-over date is the authoritative one already resolved above: the approved route's
+                    # intake_date for an outsourced leg (V101-1 defect 1), never only whatever the record states.
+                    start = handover
                     if start is not None and ready > start:
                         self._fail(
                             "C",
@@ -474,16 +497,26 @@ class Checker(object):
                     measured=task.deadline.isoformat(),
                     limit="<= %s" % task.statutory.isoformat(),
                 )
-        if dated:
+        # A check is marked *executed* only where a comparison actually ran. Recording B or C as executed
+        # merely because some date existed is what let an outsourced record with no hand-over date at all come
+        # back PASS with `checks_run` naming C: "executed, compared nothing" (V101-1 defect 1).
+        if compared_b:
             self.result.mark_run("B")
+        else:
+            self.result.mark_unchecked(
+                "B",
+                "no assignment carries a date a deadline can be compared with: %d dated assignment(s), none "
+                "with a work_date, an approved-route intake_date or a promised_completion_date" % dated,
+            )
+        if compared_c:
             self.result.mark_run("C")
         else:
-            reason = (
-                "no assignment carries a usable date, so there is nothing to compare with ready_date or "
-                "deadline_date"
+            self.result.mark_unchecked(
+                "C",
+                "no assignment yields a hand-over date that readiness can be compared with: %d dated "
+                "assignment(s), and every outsourced record either states no intake_date or names no route the "
+                "specification approved" % dated,
             )
-            self.result.mark_unchecked("B", reason)
-            self.result.mark_unchecked("C", reason)
         if asserted or statutory_tasks:
             self.result.mark_run("H")
         elif dated:
@@ -1540,6 +1573,12 @@ class Checker(object):
                 measured="claims optimality",
                 limit="no optimality claim without an incumbent",
             )
+MONEY_RULE = (
+    "effective outsourcing price (a stated price_override_hkd replaces the list price) + the selected route's "
+    "surcharge — the same rule the atomic search bills"
+)
+
+
 def infeasibility_certificates(parameters: ParameterSet) -> List[Dict]:
     """Necessary conditions for a schedule to exist, evaluated from the inputs alone.
 
@@ -1567,11 +1606,7 @@ def infeasibility_certificates(parameters: ParameterSet) -> List[Dict]:
             and task.hours <= employee.capacity_per_day
             and (parameters.calendar.on_or_after(task.ready) is not None)
         ]
-        permitted_routes = [
-            route
-            for route in task.routes.values()
-            if route.permitted and task.outsourcing_permitted and route.completion <= task.deadline
-        ]
+        permitted_routes = task.usable_routes()
         if not admittable_employees and not permitted_routes:
             certificates.append(
                 {
@@ -1579,10 +1614,13 @@ def infeasibility_certificates(parameters: ParameterSet) -> List[Dict]:
                     "constraint": "E",
                     "task": task_id,
                     "arithmetic": "no eligible+authorised employee whose day ceiling %s covers a %s h package, "
-                    "and no permitted route completing by %s"
+                    "and no approved route with intake_date >= ready_date %s, intake_date <= deadline_date %s "
+                    "and promised_completion_date <= deadline_date %s"
                     % (
                         sorted(set(str(e.capacity_per_day) for e in parameters.employees.values())) or "0",
                         task.hours,
+                        task.ready.isoformat(),
+                        task.deadline.isoformat(),
                         task.deadline.isoformat(),
                     ),
                 }
@@ -1601,11 +1639,13 @@ def infeasibility_certificates(parameters: ParameterSet) -> List[Dict]:
     outsourceable = []
     for task_id in parameters.task_order:
         task = parameters.tasks[task_id]
-        prices = [
-            route.price
-            for route in task.routes.values()
-            if route.permitted and task.outsourcing_permitted and route.completion <= task.deadline
-        ]
+        # V101-1 defect 2: the knapsack is filled with what selecting a route actually bills — the effective
+        # price (a stated `price_override_hkd` replaces the list price) plus that route's surcharge, exactly
+        # what `infeasible._billed` charges the search. Filling it with `route.price` priced the same branch two
+        # ways: at benchmark five case E the list figure is 500.00 against a 650.00 bill, so a 980.00 budget
+        # looks unable to lift a package it can in fact outsource, and the certificate below fires on a feasible
+        # instance — a proof of emptiness for a different question.
+        prices = [task.billed_outsourcing_cost(route) for route in task.usable_routes()]
         if prices:
             outsourceable.append((task_id, task.hours, min(prices)))
     if ceiling == 0:
@@ -1656,6 +1696,7 @@ def infeasibility_certificates(parameters: ParameterSet) -> List[Dict]:
                         "kind": "capacity_budget_joint",
                         "constraint": "D+G",
                         "task": None,
+                        "money_rule": MONEY_RULE,
                         "arithmetic": "total duration %s h against the window ceiling %s h; the approved budget "
                         "%s lifts at most %s h off the in-house side, so at least %s h must be worked in-house "
                         "(outsourcing candidates: %s)"
@@ -1680,7 +1721,7 @@ def infeasibility_certificates(parameters: ParameterSet) -> List[Dict]:
         )
         if can_be_in_house:
             continue
-        prices = [route.price for route in task.routes.values() if route.permitted and task.outsourcing_permitted]
+        prices = [task.billed_outsourcing_cost(route) for route in task.usable_routes()]
         if prices:
             cheapest = min(prices)
             lower_bound += cheapest
@@ -1691,6 +1732,7 @@ def infeasibility_certificates(parameters: ParameterSet) -> List[Dict]:
                 "kind": "minimum_cost_over_budget",
                 "constraint": "G",
                 "task": None,
+                "money_rule": MONEY_RULE,
                 "arithmetic": "forced outsourcing lower bound %s > approved budget %s (%s)"
                 % (money(lower_bound), money(parameters.budget), "; ".join(forced)),
             }

@@ -55,7 +55,7 @@ class _Truncated(Exception):
 
 def _billed(task, route) -> Decimal:
     """What selecting `route` for `task` adds to Z: effective price (override replaces list) + surcharge."""
-    return task.effective_price(route) + route.surcharge
+    return task.billed_outsourcing_cost(route)
 
 
 def _week_unverifiable(parameters: ParameterSet) -> Optional[str]:
@@ -101,15 +101,9 @@ def _choices(parameters: ParameterSet, task) -> List[Dict]:
     if task.outsourcing_permitted:
         for route_id in sorted(task.routes):
             route = task.routes[route_id]
-            # C applies to the outsourced leg too: work may not be handed over before the documents exist,
-            # and an intake before ready_date would be exactly that (this is the hole that made a
-            # ready_after_deadline certificate look refutable before it was checked against outsourcing).
-            if (
-                route.permitted
-                and route.intake >= task.ready
-                and route.intake <= task.deadline
-                and route.completion <= task.deadline
-            ):
+            # One admissibility predicate, shared with the certificates: a route the certificates count as
+            # hours the budget can lift must be a route this search may actually place (V101-1 defect 2).
+            if task.route_is_usable(route):
                 choices.append({"mode": "outsourced", "route_id": route_id, "billed": _billed(task, route)})
     return choices
 
@@ -252,6 +246,30 @@ def _binding(constraint: Optional[str]) -> List[str]:
     return [letter.strip() for letter in constraint.split("+") if letter.strip()]
 
 
+def _reproduced_certificates(parameters: ParameterSet, certificates: List[Dict]) -> List[Dict]:
+    """The certificates that the checker's own rules still produce when re-derived here from the inputs.
+
+    A certificate is evidence only if its predicate fires again under the money rule this search bills. The
+    two used to be computed with different prices — the certificates filled their budget knapsack at
+    `route.price`, the search at `effective_price + surcharge` — so on the professor's instance (list 1000,
+    effective 650, budget 980) a certificate proved emptiness for a question nobody asked, and an incomplete
+    search leaning on it came back `INFEASIBILITY_CORROBORATED`. Re-deriving here, and keeping only the
+    certificates whose (kind, task) key survives, is what makes a fallback corroboration checkable rather than
+    asserted (V101-1 defect 2).
+    """
+    from .checks import infeasibility_certificates  # local: checks imports this module
+
+    derived = {
+        (str(certificate.get("kind")), certificate.get("task")): certificate
+        for certificate in infeasibility_certificates(parameters)
+    }
+    return [
+        derived[(str(certificate.get("kind")), certificate.get("task"))]
+        for certificate in certificates
+        if (str(certificate.get("kind")), certificate.get("task")) in derived
+    ]
+
+
 def corroborate(parameters: ParameterSet, certificates: List[Dict], status: str) -> Dict:
     """The separate, differently labelled result an infeasibility claim receives."""
     enumeration = enumerate_atomic_schedules(parameters)
@@ -299,9 +317,14 @@ def corroborate(parameters: ParameterSet, certificates: List[Dict], status: str)
             "(overtime + effective outsourcing price + selected-route surcharge + internal processing) %s "
             "(D-020, FT-17)" % (enumeration["nodes"], week_scope),
         }
-    if certificates:
+    # V101-1 defect 2: an incomplete search may only lean on a certificate that re-derives from the inputs
+    # under the money rule the search itself bills. "Non-empty certificates" was the old test, and it certified
+    # instances a budget-billed certificate cannot exclude.
+    reproduced = _reproduced_certificates(parameters, certificates)
+    corroboration["certificates_reproduced"] = reproduced
+    if reproduced:
         named: List[str] = []
-        for certificate in certificates:
+        for certificate in reproduced:
             named.extend(_binding(certificate.get("constraint")))
         names = ", ".join(sorted(set(named))) or "no letter (capacity over the window)"
         return {
@@ -309,7 +332,20 @@ def corroborate(parameters: ParameterSet, certificates: List[Dict], status: str)
             "reason_class": "infeasibility_proven",
             "corroboration": corroboration,
             "note": "no schedule exists to verify; the claim is corroborated by the checker's own certificate "
-            "on %s — not by the solver's word (D-020)" % names,
+            "on %s, re-derived here from the inputs under the money rule the atomic search bills (effective "
+            "outsourcing price + selected-route surcharge) — not by the solver's word (D-020, V101-1)"
+            % names,
+        }
+    if certificates:
+        return {
+            "verdict": "INFEASIBILITY_ASSERTED_UNPROVEN",
+            "reason_class": "infeasibility_asserted",
+            "corroboration": corroboration,
+            "note": "the solver asserts infeasibility; the certificate(s) offered do not re-derive from the "
+            "inputs under the billed money rule (a certificate priced at the list figure proves emptiness for a "
+            "different question), and the enumeration did not exhaust the space (%d nodes against a cap of %d), "
+            "so this stays an assertion (D-020, V101-1)"
+            % (enumeration["nodes"], enumeration["node_cap"]),
         }
     return {
         "verdict": "INFEASIBILITY_ASSERTED_UNPROVEN",
