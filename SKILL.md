@@ -9,8 +9,8 @@ Turn one *scheduling specification* (JSON) into a cost-minimal schedule, then ve
 independently. The optimiser and the checker share no code: the checker re-derives dates, load,
 overtime and cost from the specification and compares them with what the solver reported.
 
-**Release v1.0.1 + community-review revision.** 158 tests pass with COPT, 152 without it (6 stated skips);
-the five benchmark cases are unchanged: A 400.00, B 400.00, C 500.00, D `INFEASIBLE_PROVEN`, E 980.00.
+**Release v1.1.0.** 160 tests pass with COPT, 154 without it (6 stated skips); the five benchmark cases are
+unchanged: A 400.00, B 400.00, C 500.00, D `INFEASIBLE_PROVEN`, E 980.00.
 
 ## What it optimises
 
@@ -85,6 +85,14 @@ examined:
 
 A missing statutory date is never invented, never turned into a silent `PASS`, and never reported as
 infeasibility: it is valid input with a disclosure (`tests/test_statutory_deadlines.py`).
+
+**Required of every final user-facing response.** When a verdict's `statutory_deadlines.unchecked` is not
+empty, the response *must* state it: how many statutory deadlines were not checked, and which tasks they
+belong to — copy the verifier's own line, for example `statutory deadlines : NOT CHECKED — 2 of 2 task(s)
+supply no statutory_deadline_date (TA, TB)`. Reporting `PASS` without that sentence is a defect, not a matter
+of tone: it leaves the reader to infer statutory compliance that was never checked. The same applies when
+summarising a saved run, quoting `--json` output, or reporting a schedule for a client — and the sentence is
+owed even when nothing failed and every other check ran.
 
 Expected output for the walkthrough is in `examples/case-A/expected/`:
 `result.json`, `summary.md`, and `run.out` (the four commands captured verbatim, with exit codes).
@@ -185,7 +193,7 @@ is `examples/case-A/spec.json`. Two things bite:
 
 ## Tests
 
-    python3 -m unittest discover -s tests -v      # 158 tests, rc 0, no COPT, no network
+    python3 -m unittest discover -s tests -v      # 160 tests, rc 0, no COPT, no network
                                                   # without coptpy: OK (skipped=6), stated not hidden
 
 The 5 that need `coptpy` live in `PartialStatutoryFees` (they call `regufin.model.optimizer`, which imports

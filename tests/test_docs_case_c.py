@@ -114,5 +114,19 @@ class TutorialReferencesExist(unittest.TestCase):
         self.assertIn("statutory", tutorial)
 
 
+class SkillInstructionsRequireTheDisclosure(unittest.TestCase):
+    """SKILL.md has to *require* the disclosure of the final response, not merely allow it."""
+
+    def test_skill_md_makes_the_statutory_disclosure_an_obligation(self):
+        skill = _read(os.path.join(REPO, "SKILL.md"))
+        self.assertIn("Required of every final user-facing response", skill)
+        self.assertIn("statutory_deadlines.unchecked", skill)
+        self.assertIn("Reporting `PASS` without that sentence is a defect", skill)
+
+    def test_skill_md_and_readme_name_the_release_they_describe(self):
+        self.assertIn("**Release v1.1.0.**", _read(os.path.join(REPO, "SKILL.md")))
+        self.assertIn("**v1.1.0** is the community-review release", _read(README))
+
+
 if __name__ == "__main__":
     unittest.main()

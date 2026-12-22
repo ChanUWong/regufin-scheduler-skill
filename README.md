@@ -76,16 +76,25 @@ project's, unmodified (see `ATTRIBUTION.md`).
 
 ## Release
 
-**v1.0.1** is the official release of this package. Everything verified after the previous v1.0.1 candidate is
-included in it — the reconciliation of the two money lines that sit outside Z, the numeric precision at the
-record's emit boundary, and the boundary tests for the six hard constraints — so the tag names one verified
-tree rather than a sequence of fixes.
+**v1.1.0** is the community-review release of this package. v1.0.0 and v1.0.1 remain as published, and no
+history was rewritten to produce this one.
 
-* 158 tests pass with COPT; 152 pass without it, with 6 intentional skips, stated never hidden.
+* **Case C leads the documentation**, including the outsourcing decision it turns on: 650.00 for the
+  deadline-first plan, 500.00 for the cost-optimal one, a 23.08 % reduction on this case, both figures read
+  from the saved runs rather than asserted.
+* **Statutory deadlines are disclosed, never invented.** The verifier prints `statutory deadlines :
+  NOT CHECKED` naming every task whose specification supplies no `statutory_deadline_date`, and the JSON
+  verdict carries the same list as `statutory_deadlines`. `PASS` keeps its meaning — nothing refuted — and
+  now always travels with the statement of what could not be checked.
+* **Confirmation is recorded, not authenticated.** `scripts/confirm_spec.py` records the decision a person
+  made outside the skill, requires a tagged identity (`human:` or `test-only:`), and says on every run that
+  it does not verify who confirmed the document. `docs/TUTORIAL.md` walks the whole path from a template to
+  an independent check.
+* 160 tests pass with COPT; 154 pass without it, with 6 intentional skips, stated never hidden.
 * The five benchmark cases are unchanged: A 400.00, B 400.00, C 500.00, D `INFEASIBLE_PROVEN` (checker
   `UNCHECKED`, as a proof of infeasibility must be), E 980.00 = 100.00 + 600.00 + 50.00 + 230.00.
-* `Z`, the model, the schema and the benchmark inputs are the same as before; only verification coverage and
-  the published precision of derived figures changed.
+* `Z`, the model, the schema, the verdict vocabulary and the exit codes are the same as in v1.0.1; the
+  additions are a disclosure field, a few output lines, one script and 19 tests.
 
 ## Where to get it, and the one prompt to paste
 
@@ -126,7 +135,7 @@ course: https://github.com/openJiuwen-ai
 ## Quickstart
 
 ```bash
-# stdlib only — no COPT needed. 158 tests; without coptpy the runner prints OK (skipped=6): 5 statutory-fee
+# stdlib only — no COPT needed. 160 tests; without coptpy the runner prints OK (skipped=6): 5 statutory-fee
 # tests that import regufin.model.optimizer (which imports coptpy) and the fractional-hour round trip, which
 # solves. Skips are stated, never counted as passes.
 python3 scripts/validate_input.py examples/case-A/spec.json
@@ -372,5 +381,5 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 | `templates/` | the five line-oriented templates `A`–`E` and the key reference `KEYS.md` |
 | `regufin/template/` | the deterministic compiler behind `templates/` (no LLM, no network) |
 | `run_five_templates.py` | driver for the same five cases from **templates**: compile → validate → confirm → solve → verify → summarise |
-| `tests/` | 158 tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, the weekly overtime cap through both gates, the outsourced completion day, four-term infeasibility billing, partial statutory fees, the two outside-Z money lines, the six hard constraints at their exact limit and one step either side, template compilation and refusals, portability, statutory-deadline disclosure, the confirmation recorder, and the case-C figures above re-read from the artefacts they cite. 152 of them also run in an interpreter **without** `coptpy`; the remaining 6 — `PartialStatutoryFees` and the fractional-hour round trip, which exercise `regufin.model.optimizer` — are then reported as skipped: `OK (skipped=6)`, stated, never silently counted as passing |
+| `tests/` | 160 tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, the weekly overtime cap through both gates, the outsourced completion day, four-term infeasibility billing, partial statutory fees, the two outside-Z money lines, the six hard constraints at their exact limit and one step either side, template compilation and refusals, portability, statutory-deadline disclosure, the confirmation recorder, the obligation on a final response to disclose it, and the case-C figures above re-read from the artefacts they cite. 154 of them also run in an interpreter **without** `coptpy`; the remaining 6 — `PartialStatutoryFees` and the fractional-hour round trip, which exercise `regufin.model.optimizer` — are then reported as skipped: `OK (skipped=6)`, stated, never silently counted as passing |
 | `docs/` | input schema, limitations, COPT setup, and `TUTORIAL.md` — the first-time walkthrough from template to independent check |
