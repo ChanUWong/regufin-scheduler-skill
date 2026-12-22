@@ -50,6 +50,48 @@ def summarise_status(verdict):
     return "UNCHECKED"
 
 
+def statutory_line(verdict):
+    """The statutory-deadline disclosure, as text.
+
+    A schedule can be fully verified and still leave a mandatory date unexamined, because the specification
+    may not carry one. Printing `PASS` alone hides that, and the community review was right to call it out:
+    the statutory leg of H is reported here on its own line, naming every task it could not judge.
+    """
+    block = verdict.get("statutory_deadlines") or {}
+    state = block.get("state")
+    if state == "CHECKED":
+        return "CHECKED — %s" % block.get("detail")
+    if state in ("NOT_CHECKED", "PARTIALLY_CHECKED"):
+        return "NOT CHECKED — %s" % block.get("detail")
+    return "NOT EXAMINED — %s" % (block.get("detail") or "no judgement ran")
+
+
+def print_coverage(verdict):
+    """The three groups the reviewer asked to see kept apart, derived from what actually ran."""
+    run = list(verdict.get("checks_run") or [])
+    unchecked = {item.get("check"): item.get("reason") for item in (verdict.get("checks_unchecked") or [])}
+    block = verdict.get("statutory_deadlines") or {}
+    print("  statutory deadlines : %s" % statutory_line(verdict))
+    if block.get("state") == "UNKNOWN":
+        # No judgement ran, so there is no coverage to report: naming groups here would imply that some of
+        # them were examined.
+        return
+    for task_id in block.get("unchecked") or []:
+        print("      - task %s: statutory deadline not checked — the specification supplies no "
+              "statutory_deadline_date" % task_id)
+    if block.get("breached"):
+        print("      - breached by the confirmed deadline: %s" % ", ".join(block["breached"]))
+    company = "B" in run and "verified" or "not checked%s" % (
+        ": " + str(unchecked.get("B")) if "B" in unchecked else "")
+    operational = [c for c in ("A", "C", "D", "E", "F", "G", "ATOMICITY", "TIGHTNESS", "COST", "STATUS")
+                   if c in run]
+    print("  verified            : company deadlines (%s)" % company)
+    print("  verified            : operational and financial constraints%s"
+          % (" (" + ", ".join(operational) + ")" if operational else ": none ran"))
+    print("  not verified        : statutory deadlines%s"
+          % ("" if block.get("state") == "CHECKED" else " (H statutory leg)"))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Independently verify a ReguFin result document.")
     parser.add_argument("spec", help="the specification the result claims to satisfy")
@@ -73,6 +115,7 @@ def main(argv=None):
         print(json.dumps({"status": status, "checker_verdict": verdict}, indent=2))
     else:
         print("VERIFICATION: %s" % status)
+        print_coverage(verdict)
         print("  checker verdict  : %s" % verdict.get("verdict"))
         print("  claims           : %s" % verdict.get("permitted_claim"))
         print("  checks run       : %s" % ", ".join(verdict.get("checks_run") or []) or "(none)")

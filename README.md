@@ -1,5 +1,62 @@
 # ReguFin Scheduler
 
+## Start here: case C, and the HK$150 the optimiser finds
+
+**What you provide.** One confirmed scheduling specification: one employee with 8 h of regular capacity and
+2 h of permitted overtime at 200.00 HKD/h, an approved incremental budget of 1 500.00 HKD, two preparation
+packages both due on 2026-12-01 (TA = 10 h, TB = 6 h), and one approved outsourcing quote per package
+(TA 500.00, TB 250.00).
+
+**What you get back.** A schedule, its cost, and an independent check of both. The two packages compete for
+the same ten hours of capacity, so something has to leave the office:
+
+| plan | TA (10 h package) | TB (6 h package) | incremental cost |
+|---|---|---|---|
+| deadline-first, in-house first (`edf.json`) | in house: 8 h regular + 2 h overtime = 400.00 | outsourced: 250.00 | **650.00** |
+| cost-optimal (`copt.json`) | outsourced: 500.00 | in house: 6 h regular, no overtime | **500.00** |
+
+That is the outsourcing decision this case turns on. Overtime on the 10-hour package (2 h x 200.00 = 400.00)
+plus a 250.00 package costs 650.00; buying the 500.00 package instead and using the freed capacity for the
+6-hour one costs 500.00. So the optimiser outsources the *longer* package and keeps the shorter one in house
+— the counter-intuitive move, and the reason a baseline that fills the day in deadline order misses it. The
+reduction is 150.00 of 650.00, **23.08 %** on this case (150.00 / 650.00 = 23.0769 %). Both rows are
+measured, not asserted: `benchmark-five-cases/C/edf.json` (`FEASIBLE_NOT_PROVEN`, Z = 650.00) and
+`benchmark-five-cases/C/copt.json` (`OPTIMAL_PROVEN`, Z = 500.00).
+
+**One limitation, up front.** Neither package in case C carries a statutory filing date, so the checker
+prints `PASS` for everything it can compare and, on its own line, `statutory deadlines : NOT CHECKED` naming
+both tasks. It never invents a date, and it never calls the missing date an infeasibility — see
+[Statutory deadlines: what PASS does and does not mean](#statutory-deadlines-what-pass-does-and-does-not-mean).
+
+### Verify the saved case C schedule yourself — no COPT, no licence
+
+The checker is a separate implementation that imports neither `coptpy` nor the solver, so a saved schedule
+can be re-checked on a machine where COPT is not installed at all:
+
+```bash
+python3 scripts/verify_result.py benchmark-five-cases/C/spec.json benchmark-five-cases/C/copt.json
+```
+
+Exit code 0 and this output (abridged to the lines that matter):
+
+```text
+VERIFICATION: PASS
+  statutory deadlines : NOT CHECKED — 2 of 2 task(s) supply no statutory_deadline_date (TA, TB): their statutory deadlines were not checked
+      - task TA: statutory deadline not checked — the specification supplies no statutory_deadline_date
+      - task TB: statutory deadline not checked — the specification supplies no statutory_deadline_date
+  verified            : company deadlines (verified)
+  verified            : operational and financial constraints (A, C, D, E, F, G, ATOMICITY, TIGHTNESS, COST, STATUS)
+  not verified        : statutory deadlines (H statutory leg)
+  checker verdict  : PASS
+  checks run       : ATOMICITY, A, B, C, H, E, D, F, COST, G, TIGHTNESS, STATUS
+  checks unchecked : (none)
+  failures         : none
+```
+
+Add `--json` for the same verdict as a machine-readable record (it carries the `statutory_deadlines` block
+verbatim). A first-time walkthrough that starts from a template and ends at this command is in
+[`docs/TUTORIAL.md`](docs/TUTORIAL.md).
+
 A self-contained, portable slice of the ReguFin-Agent project: the non-LLM core that takes a
 **scheduling specification** for company-secretarial preparation work (Form NAR1 annual
 returns for local private companies with share capital) and
@@ -24,7 +81,7 @@ included in it — the reconciliation of the two money lines that sit outside Z,
 record's emit boundary, and the boundary tests for the six hard constraints — so the tag names one verified
 tree rather than a sequence of fixes.
 
-* 139 tests pass with COPT; 133 pass without it, with 6 intentional skips, stated never hidden.
+* 158 tests pass with COPT; 152 pass without it, with 6 intentional skips, stated never hidden.
 * The five benchmark cases are unchanged: A 400.00, B 400.00, C 500.00, D `INFEASIBLE_PROVEN` (checker
   `UNCHECKED`, as a proof of infeasibility must be), E 980.00 = 100.00 + 600.00 + 50.00 + 230.00.
 * `Z`, the model, the schema and the benchmark inputs are the same as before; only verification coverage and
@@ -38,7 +95,7 @@ course: https://github.com/openJiuwen-ai
 ## Quickstart
 
 ```bash
-# stdlib only — no COPT needed. 139 tests; without coptpy the runner prints OK (skipped=6): 5 statutory-fee
+# stdlib only — no COPT needed. 158 tests; without coptpy the runner prints OK (skipped=6): 5 statutory-fee
 # tests that import regufin.model.optimizer (which imports coptpy) and the fractional-hour round trip, which
 # solves. Skips are stated, never counted as passes.
 python3 scripts/validate_input.py examples/case-A/spec.json
@@ -84,6 +141,44 @@ None of the four `examples/` cases states a surcharge, a price override or an in
 those two optional terms are 0.00 by construction there; they are specified in `docs/INPUT_SCHEMA.md`,
 exercised by `tests/test_optional_cost_leaves.py`, and demonstrated on a solved case by
 `benchmark-five-cases/E/` (see below).
+
+## Statutory deadlines: what PASS does and does not mean
+
+`PASS` is a statement about the record that was checked, and it is printed next to a statement of what could
+not be. The verifier keeps three kinds of coverage apart, and prints all three every time:
+
+| group | what it means | where it comes from |
+|---|---|---|
+| company deadlines — **verified** | every scheduled date is compared with the confirmed `deadline_date` of its task, and the schedule's own deadline assertion is compared with the confirmed one | check `B` and the deadline leg of `H` |
+| operational and financial constraints — **verified** | assignment, readiness, daily capacity, overtime caps, budget, outsourcing route approval, cost arithmetic and atomicity | checks `A`, `C`, `D`, `E`, `F`, `G`, `COST`, `TIGHTNESS`, `ATOMICITY`, `STATUS` |
+| statutory deadlines — **checked, or explicitly not checked** | the confirmed deadline may not sit after a `statutory_deadline_date`; where the specification supplies no such date there is nothing to compare | the statutory leg of `H` |
+
+Case A is the standing example: both of its tasks carry a confirmed deadline and neither carries a statutory
+date, so the verdict is `PASS` and the output says
+
+```text
+VERIFICATION: PASS
+  statutory deadlines : NOT CHECKED — 2 of 2 task(s) supply no statutory_deadline_date (TA, TB): their statutory deadlines were not checked
+      - task TA: statutory deadline not checked — the specification supplies no statutory_deadline_date
+      - task TB: statutory deadline not checked — the specification supplies no statutory_deadline_date
+```
+
+The same list is in the JSON verdict as `statutory_deadlines` (`state`, `checked`, `unchecked`, `breached`,
+`detail`), so a caller cannot consume the verdict word without having the disclosure available. Three things
+the skill will never do with a missing statutory date:
+
+* **never fabricate one** — no date is derived from an incorporation anniversary or a "typical" filing
+  period: this schema has no such field, and guessing would turn an unknown into an assertion;
+* **never convert it into a silent PASS** — the disclosure is printed whether or not anything failed, and
+  `state` is `NOT_CHECKED` or `PARTIALLY_CHECKED` (never `CHECKED`) whenever a task has no statutory date;
+* **never reclassify it as infeasibility** — a missing date is valid input (D-024.1), so it cannot produce
+  `INFEASIBLE_PROVEN`, `INFEASIBILITY_CORROBORATED` or a block. The one neighbouring case that *is* a
+  refusal is different in kind: a confirmed deadline already past its statutory date makes the document
+  unusable input (`DEADLINE_RELAXED`), because the model would be handed a mandatory date already relaxed.
+
+`tests/test_statutory_deadlines.py` pins all of it: the disclosure on the shipped cases, the command-line and
+the `--json` output, the `CHECKED` and `PARTIALLY_CHECKED` states when dates *are* supplied, the refusal of a
+relaxed statutory date, and the fact that a missing one stays non-blocking.
 
 ## The five-case benchmark
 
@@ -236,7 +331,7 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 |---|---|
 | `SKILL.md` | usage-oriented skill description (commands, exit codes) |
 | `regufin/` | vendored non-LLM core: `spec/`, `validate/`, `verify/`, `model/`, `baseline/`, and the `template/` compiler |
-| `scripts/` | four entry points (validate, solve, verify, summarise) |
+| `scripts/` | five entry points: validate, solve, verify, summarise, and `confirm_spec.py` (records the confirmation someone else made; it authenticates nobody) |
 | `examples/case-A/` | the walkthrough case: overtime against two approved routes, `Z = 400.00` |
 | `examples/case-B/` | limited regular capacity on two employees with different overtime rates, `Z = 400.00` |
 | `examples/case-C/` | two packages competing for one employee's day, global optimum `Z = 500.00` |
@@ -246,5 +341,5 @@ MIT (`LICENSE`). COPT is proprietary, is not distributed here, and is not covere
 | `templates/` | the five line-oriented templates `A`–`E` and the key reference `KEYS.md` |
 | `regufin/template/` | the deterministic compiler behind `templates/` (no LLM, no network) |
 | `run_five_templates.py` | driver for the same five cases from **templates**: compile → validate → confirm → solve → verify → summarise |
-| `tests/` | 139 tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, the weekly overtime cap through both gates, the outsourced completion day, four-term infeasibility billing, partial statutory fees, the two outside-Z money lines, the six hard constraints at their exact limit and one step either side, template compilation and refusals, portability. 133 of them also run in an interpreter **without** `coptpy`; the remaining 6 — `PartialStatutoryFees` and the fractional-hour round trip, which exercise `regufin.model.optimizer` — are then reported as skipped: `OK (skipped=6)`, stated, never silently counted as passing |
-| `docs/` | input schema, limitations, COPT setup |
+| `tests/` | 158 tests, **all passing** (`python3 -m unittest discover -s tests`, rc 0): validation, optional cost leaves, checker mutations, cost separation, cost-tamper refusal, the weekly overtime cap through both gates, the outsourced completion day, four-term infeasibility billing, partial statutory fees, the two outside-Z money lines, the six hard constraints at their exact limit and one step either side, template compilation and refusals, portability, statutory-deadline disclosure, the confirmation recorder, and the case-C figures above re-read from the artefacts they cite. 152 of them also run in an interpreter **without** `coptpy`; the remaining 6 — `PartialStatutoryFees` and the fractional-hour round trip, which exercise `regufin.model.optimizer` — are then reported as skipped: `OK (skipped=6)`, stated, never silently counted as passing |
+| `docs/` | input schema, limitations, COPT setup, and `TUTORIAL.md` — the first-time walkthrough from template to independent check |

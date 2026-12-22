@@ -9,8 +9,8 @@ Turn one *scheduling specification* (JSON) into a cost-minimal schedule, then ve
 independently. The optimiser and the checker share no code: the checker re-derives dates, load,
 overtime and cost from the specification and compares them with what the solver reported.
 
-**Release v1.0.1.** 139 tests pass with COPT, 133 without it (6 stated skips); the five benchmark cases are
-A 400.00, B 400.00, C 500.00, D `INFEASIBLE_PROVEN`, E 980.00.
+**Release v1.0.1 + community-review revision.** 158 tests pass with COPT, 152 without it (6 stated skips);
+the five benchmark cases are unchanged: A 400.00, B 400.00, C 500.00, D `INFEASIBLE_PROVEN`, E 980.00.
 
 ## What it optimises
 
@@ -64,6 +64,27 @@ From the skill root (any working directory works — all paths resolve relative 
     # 4. three-line cost summary (Z / committed salaries / fixed statutory fees)
     python3 scripts/summarise.py result.json
     python3 scripts/summarise.py result.json --markdown
+
+Confirmation is a step of its own, and it happens **outside** the skill: `scripts/confirm_spec.py` records the
+decision a person made, it does not make or authenticate one. `confirmed_by` must be tagged `human:<name>` (a
+person confirmed it) or `test-only:<label>` (a synthetic fixture); a run never presents the second as the
+first, and the validator warns whenever it sees one. A first-time walkthrough from template to independent
+check, with every command and its real output, is in `docs/TUTORIAL.md`.
+
+## What PASS covers, and what it does not
+
+The verifier prints three coverage lines on every run, because a verdict word alone cannot say what was
+examined:
+
+* **company deadlines** — verified: every scheduled date is compared with the task's confirmed deadline;
+* **operational and financial constraints** — verified: assignment, readiness, capacity, overtime caps,
+  budget, outsourcing routes, cost arithmetic, atomicity;
+* **statutory deadlines** — checked only where the specification supplies a `statutory_deadline_date`. Where
+  it does not, the output says `statutory deadlines : NOT CHECKED` and names each task, and the JSON verdict
+  carries the same list as `statutory_deadlines: {state, checked, unchecked, breached, detail}`.
+
+A missing statutory date is never invented, never turned into a silent `PASS`, and never reported as
+infeasibility: it is valid input with a disclosure (`tests/test_statutory_deadlines.py`).
 
 Expected output for the walkthrough is in `examples/case-A/expected/`:
 `result.json`, `summary.md`, and `run.out` (the four commands captured verbatim, with exit codes).
@@ -164,7 +185,7 @@ is `examples/case-A/spec.json`. Two things bite:
 
 ## Tests
 
-    python3 -m unittest discover -s tests -v      # 139 tests, rc 0, no COPT, no network
+    python3 -m unittest discover -s tests -v      # 158 tests, rc 0, no COPT, no network
                                                   # without coptpy: OK (skipped=6), stated not hidden
 
 The 5 that need `coptpy` live in `PartialStatutoryFees` (they call `regufin.model.optimizer`, which imports

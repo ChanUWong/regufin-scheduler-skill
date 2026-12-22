@@ -2,7 +2,7 @@
 
 COPT (Cardinal Optimizer) is **proprietary commercial software**. It is **not** distributed with this
 skill: no wheel, no binary, no licence file, no key. `scripts/solve.py` is the only entry point that
-needs it; validating, verifying, summarising and 133 of the 139 tests run without it. The other 6
+needs it; validating, verifying, summarising and 152 of the 158 tests run without it. The other 6
 (`tests/test_review_fixes.py::PartialStatutoryFees`) import `regufin.model.optimizer`, which imports
 `coptpy` at module import, so in an interpreter without it they are reported **skipped** — `OK
 (skipped=6)`, rc 0 — never silently counted as passing.
@@ -59,8 +59,8 @@ fail on an otherwise healthy install.
 Then check the package end to end:
 
 ```bash
-python3 scripts/solve.py examples/case-A/spec.json --threads 1 --time-limit 60 --out /tmp/result.json
-python3 scripts/verify_result.py examples/case-A/spec.json /tmp/result.json
+python3 scripts/solve.py examples/case-A/spec.json --threads 1 --time-limit 60 --out result.json
+python3 scripts/verify_result.py examples/case-A/spec.json result.json
 ```
 
 Expected: `exit=0`, `OUTCOME : OPTIMAL_PROVEN`, `objective Z : 400.00`, then `VERIFICATION: PASS`.

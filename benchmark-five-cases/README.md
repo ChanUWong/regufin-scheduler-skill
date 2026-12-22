@@ -28,16 +28,16 @@ everything else is standard library.
     python3 scripts/validate_input.py benchmark-five-cases/A/spec.json
 
     # 2. solve it (exit 0 = a schedule exists, 3 = INFEASIBLE_PROVEN)
-    python3 scripts/solve.py benchmark-five-cases/A/spec.json --threads 1 --time-limit 60 --out /tmp/A/copt.json
+    python3 scripts/solve.py benchmark-five-cases/A/spec.json --threads 1 --time-limit 60 --out results/A/copt.json
 
     # 3. verify the result independently: PASS / FAIL / UNCHECKED
-    python3 scripts/verify_result.py benchmark-five-cases/A/spec.json /tmp/A/copt.json
+    python3 scripts/verify_result.py benchmark-five-cases/A/spec.json results/A/copt.json
 
     # 4. the cost summary, with the four terms shown separately
-    python3 scripts/summarise.py /tmp/A/copt.json --markdown
+    python3 scripts/summarise.py results/A/copt.json --markdown
 
     # or all five cases at once, into a fresh directory (it refuses an existing --out)
-    python3 run_five_cases.py --cases-dir benchmark-five-cases --out /tmp/five-case-results
+    python3 run_five_cases.py --cases-dir benchmark-five-cases --out results/five-case
 
 Commands 1-4 for cases B, C, D and E are the same four lines with the letter changed; E's fourth
 command is the summary of `E/copt.json` and it is the only case whose summary shows all four terms.
@@ -47,7 +47,7 @@ the record these figures are read from.
 `--offline-only` skips the solver for A-D, still runs the deterministic baseline and the enumeration,
 and validates the archived `E/copt.json` instead of solving E. It needs no licence:
 
-    python3 run_five_cases.py --cases-dir benchmark-five-cases --out /tmp/five-case-offline --offline-only
+    python3 run_five_cases.py --cases-dir benchmark-five-cases --out results/five-case-offline --offline-only
 
 ## What was measured
 

@@ -219,6 +219,14 @@ class Checker(object):
         self.calendar: Calendar = parameters.calendar
         self.result = Result()
         self.grouped = candidate.by_task()
+        # H has two legs: the confirmed deadline may not be relaxed (always comparable, because the
+        # specification supplies that deadline) and the confirmed deadline may not sit after a statutory
+        # date (comparable only where the specification carries one). A task with no statutory date leaves
+        # the second leg *unchecked*, and the verdict has to say so by name -- a PASS that hides it is the
+        # one outcome the community review was right to refuse.
+        self.statutory_checked: List[str] = []
+        self.statutory_missing: List[str] = []
+        self.statutory_breaches: List[str] = []
 
     # -- helpers -----------------------------------------------------------------------------------
     def _fail(self, constraint: str, message: str, **kwargs) -> None:
@@ -232,6 +240,40 @@ class Checker(object):
         """A finding about the producer's *evidence*, not about the schedule: `record` severity."""
         kwargs.setdefault("severity", RECORD)
         self.result.add(Finding(constraint, message, **kwargs))
+
+    def statutory_summary(self) -> Dict[str, object]:
+        """What the statutory leg of H could and could not check, by task id.
+
+        `NOT_CHECKED` is not a soft PASS: it names every task whose statutory deadline the specification does
+        not supply, so a reader of the verdict can see exactly what remains unverified rather than inferring
+        "no violation" from a verdict word.
+        """
+        total = len(self.parameters.task_order)
+        # Read from the specification rather than from what `check_h` happened to visit, so the same summary is
+        # available on the no-schedule path, where only STATUS runs.
+        missing = [task_id for task_id in self.parameters.task_order
+                   if self.parameters.task(task_id).statutory is None]
+        checked = [task_id for task_id in self.parameters.task_order
+                   if self.parameters.task(task_id).statutory is not None]
+        if not missing:
+            state = "CHECKED"
+        elif checked:
+            state = "PARTIALLY_CHECKED"
+        else:
+            state = "NOT_CHECKED"
+        if missing:
+            detail = "%d of %d task(s) supply no statutory_deadline_date (%s): their statutory deadlines were " \
+                     "not checked" % (len(missing), total, ", ".join(missing))
+        else:
+            detail = "%d of %d task(s) carry a statutory_deadline_date and none is breached" % (total, total)
+        return {
+            "state": state,
+            "tasks_total": total,
+            "checked": checked,
+            "unchecked": missing,
+            "breached": list(self.statutory_breaches),
+            "detail": detail,
+        }
 
     def _in_house(self) -> List[Assignment]:
         return [assignment for assignment in self.candidate.assignments if assignment.mode == "in_house"]
@@ -472,6 +514,7 @@ class Checker(object):
         for task_id in self.parameters.task_order:
             task = self.parameters.task(task_id)
             if task.statutory is None:
+                self.statutory_missing.append(task_id)
                 self._note(
                     "H",
                     "task %s: no statutory_deadline_date in the specification, so the statutory leg of H is "
@@ -483,7 +526,9 @@ class Checker(object):
                 )
                 continue
             statutory_tasks += 1
+            self.statutory_checked.append(task_id)
             if task.deadline > task.statutory:
+                self.statutory_breaches.append(task_id)
                 self._fail(
                     "H",
                     "task %s: confirmed deadline_date %s is %d day(s) after statutory_deadline_date %s: a "

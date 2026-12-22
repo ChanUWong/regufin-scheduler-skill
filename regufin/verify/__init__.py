@@ -91,6 +91,16 @@ def _blank_verdict(verdict: str, spec: Optional[Dict], candidate: Optional[Dict]
         "failures": [],
         "malformed": [],
         "advisories": [],
+        # Whether the statutory leg of H could be checked is a property of the record's coverage, not of the
+        # verdict word, so it is reported on every path -- including the paths where no check ran at all.
+        "statutory_deadlines": {
+            "state": "UNKNOWN",
+            "tasks_total": None,
+            "checked": [],
+            "unchecked": [],
+            "breached": [],
+            "detail": "no judgement ran, so no statutory deadline was examined",
+        },
         "cost": {},
         "input": {
             "spec_version": (spec or {}).get("spec_version"),
@@ -242,6 +252,7 @@ def check(spec: Dict, candidate_document: Dict, require_contract: bool = True) -
         )
     )
     verdict["notes"] = notes + list(result.notes)
+    verdict["statutory_deadlines"] = checker.statutory_summary()
 
     cost = result.cost
     if cost:
@@ -366,6 +377,7 @@ def _judge_without_schedule(parameters: ParameterSet, candidate: Candidate, spec
         verdict["binding_constraints"] = corroboration["corroboration"]["binding_constraints"]
         verdict["corroboration"] = corroboration["corroboration"]
     verdict["notes"] = notes + list(result.notes)
+    verdict["statutory_deadlines"] = checker.statutory_summary()
     return verdict
 
 

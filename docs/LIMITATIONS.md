@@ -56,6 +56,17 @@ Both of those reported lines are reconciled by the checker against the specifica
 task supplies no fee, and money is compared at cent precision because the producer writes those blocks as
 floats.
 
+The statutory leg of H is the one part of a `PASS` that can be vacuous, so it is always reported separately.
+Where a task supplies no `statutory_deadline_date` there is no mandatory date to compare, and
+`scripts/verify_result.py` prints `statutory deadlines : NOT CHECKED` naming each such task (the JSON verdict
+carries the same list as `statutory_deadlines`). Case A is the standing example: both tasks carry a confirmed
+deadline and neither carries a statutory date, so the verdict is `PASS` *and* the output says the statutory
+deadlines were not checked. `PASS` there means "nothing in this record contradicts the rules that could be
+checked", never "the statutory filing deadlines were met". A missing date is never invented, never a block,
+and never reported as infeasibility — a confirmed deadline already past its statutory date is the opposite
+case and is refused as unusable input (`DEADLINE_RELAXED`). Regression tests:
+`tests/test_statutory_deadlines.py`.
+
 ## 6. The cost figures come from two different places
 
 * The result document's `objective_value`, `best_bound` and gaps are the **solver's self-reported**
