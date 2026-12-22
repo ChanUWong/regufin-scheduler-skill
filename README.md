@@ -87,6 +87,37 @@ tree rather than a sequence of fixes.
 * `Z`, the model, the schema and the benchmark inputs are the same as before; only verification coverage and
   the published precision of derived figures changed.
 
+## Where to get it, and the one prompt to paste
+
+* **Source:** <https://github.com/ChanUWong/regufin-scheduler-skill> (branch `main`).
+* **Download:** the repository tree itself — the skill *is* the folder, `SKILL.md` at its root, folder name
+  `regufin-scheduler` matching the `name:` field. Releases and release notes:
+  <https://github.com/ChanUWong/regufin-scheduler-skill/releases>.
+* **Requirements and cost:** Python 3.8+; nothing to install for validating, verifying, summarising or the
+  tests. `coptpy` + a COPT licence is needed **only** to solve (`docs/COPT_SETUP.md`); the licence comes from
+  Cardinal Operations and is not distributed here. No paid API is called anywhere in this package.
+
+In WorkSwarm (or any agent that loads a skill folder), install the `regufin-scheduler` folder from the Skills
+panel, enable it, and paste one of these:
+
+```text
+Verify benchmark-five-cases/C/copt.json against benchmark-five-cases/C/spec.json, and tell me which
+deadlines were checked and which were not.
+```
+
+```text
+Run the case C walkthrough in docs/TUTORIAL.md from templates/C.template.txt, stop at the draft, and show me
+what still needs a human confirmation.
+```
+
+Sample files to attach or point at, all inside the folder: `templates/C.template.txt` (readable input),
+`benchmark-five-cases/C/spec.json` (the compiled, confirmed document), `benchmark-five-cases/C/copt.json`
+(the saved schedule to check). An offline demo needs no installer and no licence:
+
+```bash
+python3 scripts/verify_result.py benchmark-five-cases/C/spec.json benchmark-five-cases/C/copt.json
+```
+
 ## Built on openJiuwen
 
 Developed and executed with **WorkSwarm / JiuwenSwarm**, the multi-agent platform used in the
