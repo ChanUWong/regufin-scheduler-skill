@@ -1,6 +1,6 @@
 # Limitations
 
-Short and precise. Each item says what the package does **not** do, and what that means for a reader.
+
 
 ## 1. There is no confirmation gate
 
@@ -8,7 +8,7 @@ The upstream project gated the solver behind a signed confirmation record bound 
 digest and verified against a confirmer roster. **That gate is not part of this package** (it lives in
 the LLM layer, which is deliberately not vendored).
 
-Consequences, stated plainly:
+
 
 * `status: "confirmed"` plus a `content_hash` proves only that the document was stamped and not edited
   since. It is **not** evidence that a person approved anything.
@@ -113,7 +113,7 @@ leaves and `tests/test_optional_cost_leaves.py` exercises them; `tests/test_surc
 that the checker refuses a result whose surcharge, internal cost or objective total disagrees with its
 own recomputation.
 
-## 9. Parking: known residuals carried in from upstream
+## 9. Known limitations
 
 * The document-layer identity check for `confirmed_by` subtracts a closed deny list, so
   `human:<any unlisted name>` passes that layer. Irrelevant without a gate, and documented here rather

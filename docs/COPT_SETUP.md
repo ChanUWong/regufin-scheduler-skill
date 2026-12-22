@@ -34,7 +34,7 @@ chmod 600 ~/copt/license.*
 export COPT_LICENSE_DIR="$HOME/copt"
 ```
 
-Two boundaries worth knowing before troubleshooting:
+Installation considerations:
 
 * **Binary wheels only, no sdist.** Release 8.0.7 publishes 32 wheels and no source distribution, so
   there is nothing for `pip` to compile. The published tags are `cp38`…`cp314` on macOS, manylinux
@@ -70,12 +70,12 @@ broken install.
 If COPT is missing, `scripts/solve.py` exits **9** with a pointer to this document instead of a
 traceback.
 
-## 4. Exit codes worth knowing
+## 4. Exit codes
 
 `scripts/solve.py` maps the outcome to a status code, so a caller does not have to parse prose:
 `0` schedule exists, `2` adapter refusal, `3` infeasible, `4` time limit with no solution, `5` no
 incumbent for another named reason, `9` COPT unavailable. Codes `4` and `5` are **unresolved**, not
-infeasible — the skill keeps those facts apart on purpose.
+infeasible .
 
 ## 5. Environment notes
 

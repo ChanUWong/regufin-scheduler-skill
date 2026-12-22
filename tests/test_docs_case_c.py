@@ -59,7 +59,8 @@ class CaseCHeadlineIsMeasured(unittest.TestCase):
         readme = _read(README)
         head = readme.split("## Release")[0]
         self.assertIn("## Start here: case C", head)
-        self.assertLess(head.index("## Start here: case C"), head.index("A self-contained, portable slice"))
+        # Nothing but the title and the one-paragraph introduction may precede it.
+        self.assertLess(len(head.split("## Start here: case C")[0].strip().splitlines()), 10)
 
     def test_the_no_copt_verification_command_in_the_readme_works(self):
         command = [
@@ -78,9 +79,10 @@ class CaseCHeadlineIsMeasured(unittest.TestCase):
 
     def test_statutory_section_heading_and_anchor_agree(self):
         readme = _read(README)
-        heading = "## Statutory deadlines: what PASS does and does not mean"
+        heading = "## Statutory Deadlines: What PASS Does and Does Not Mean"
         self.assertIn(heading, readme)
-        anchor = "#statutory-deadlines-what-pass-does-and-does-not-mean"
+        # GitHub's slug for that heading, lowercase and hyphenated; every in-page link must use it.
+        anchor = "#" + heading[3:].lower().replace(" ", "-").replace(":", "")
         self.assertIn(anchor, readme)
 
 
@@ -125,7 +127,11 @@ class SkillInstructionsRequireTheDisclosure(unittest.TestCase):
 
     def test_skill_md_and_readme_name_the_release_they_describe(self):
         self.assertIn("**Release v1.1.0.**", _read(os.path.join(REPO, "SKILL.md")))
-        self.assertIn("**v1.1.0** is the community-review release", _read(README))
+        readme = _read(README)
+        self.assertIn("releases/tag/v1.1.0", readme)
+        self.assertIn("This release is the community-review revision", readme)
+        # The clone command a first-time reader copies has to name the same release.
+        self.assertIn("git clone --branch v1.1.0", readme)
 
 
 if __name__ == "__main__":

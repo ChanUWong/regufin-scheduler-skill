@@ -128,7 +128,7 @@ none of them prices exactly as before, at 0.00, and its summary line is byte-ide
 | `regufin/validate/checks.py` | `M-BLK-17` refusal at the exact field path, plus `M-BLK-12` coverage for a stated leaf | `e237534`, vendored |
 | `regufin/verify/derive.py` | the checker reads the same three leaves from the specification: `Route.surcharge`, `Task.effective_price()`, `Task.internal_cost()` | **written for this package**; the upstream checker at `e237534` still recomputed the two-term total and would have failed every four-term schedule |
 | `regufin/verify/checks.py` | the independent recomputation adds surcharge and internal processing, charges the override instead of the list price, and reconciles the two new claimed totals | **written for this package** |
-| `regufin/verify/inputs.py` | `surcharge_total_hkd` and `internal_processing_total_hkd` read from a record that states them, so a tampered one is convicted instead of ignored | **written for this package** |
+| `regufin/verify/inputs.py` | `surcharge_total_hkd` and `internal_processing_total_hkd` read from a record that states them, so inconsistent values are detected | **written for this package** |
 | `scripts/summarise.py` | prints a stated non-zero extension term; a two-term run is unchanged | **written for this package** |
 | `tests/test_optional_cost_leaves.py` | 10 tests: accepted when sourced, refused when negative / not 2 dp / priced for an unapproved option; absent = 0; override replaces | **written for this package** |
 

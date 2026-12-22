@@ -147,7 +147,7 @@ is a separate step (status → `confirmed_by` → `confirmed_at` → `content_ha
 which is why `validate_document` refuses a freshly compiled draft for `BLK-01`/`M-BLK-09` and for nothing
 else. `run_five_templates.py` does that step deterministically and prints every case's exit code.
 
-## Read the exit codes, not the prose
+## Exit codes
 
 `scripts/solve.py`
 
@@ -168,7 +168,7 @@ independent figure is the one the checker recomputes.
 ## Specification input
 
 Required fields, ranges and the field-by-field contract: `docs/INPUT_SCHEMA.md`. The walkthrough document
-is `examples/case-A/spec.json`. Two things bite:
+is `examples/case-A/spec.json`. Key input requirements:
 
 * `status` must be `"confirmed"`, and a confirmed document must carry a 64-hex `content_hash`,
   a `confirmed_at` and a tagged `confirmed_by` (`human:<name>` or `test-only:<label>`). **This skill has
@@ -194,12 +194,12 @@ is `examples/case-A/spec.json`. Two things bite:
 ## Tests
 
     python3 -m unittest discover -s tests -v      # 160 tests, rc 0, no COPT, no network
-                                                  # without coptpy: OK (skipped=6), stated not hidden
+                                                  # without coptpy: OK (skipped=6)
 
 The 5 that need `coptpy` live in `PartialStatutoryFees` (they call `regufin.model.optimizer`, which imports
-it); the other 93 run everywhere. The skip is reported by the runner, never counted as a pass.
+it); the other 154 run everywhere. The skip is reported by the runner, never counted as a pass.
 
-## Limits, stated up front
+## Limitations
 
 No natural-language extraction, no production compliance automation, no dynamic constraint
 generation, and no confirmation gate. Full list: `docs/LIMITATIONS.md`.
